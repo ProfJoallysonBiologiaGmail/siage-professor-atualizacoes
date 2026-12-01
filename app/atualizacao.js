@@ -90,7 +90,9 @@ async function extensoesAoAbrir(log, espera = 5000) {
 
 // ---------- Aplicativo (instalador novo) ----------
 function iniciarAtualizadorApp(log, avisar) {
-  if (!app.isPackaged || process.platform !== "win32") return null;
+  if (!app.isPackaged) return null;
+  if (process.platform === "darwin") return iniciarAvisoMac(log, avisar);
+  if (process.platform !== "win32") return null;
   let autoUpdater;
   try { ({ autoUpdater } = require("electron-updater")); } catch (e) { log("atualizador indisponível: " + e.message); return null; }
   autoUpdater.autoDownload = true;
@@ -103,6 +105,22 @@ function iniciarAtualizadorApp(log, avisar) {
   setInterval(conferir, 4 * 60 * 60 * 1000);
   // 3.0.2: instalador visível (só a tela "Atualizando", sem cliques; ele mesmo abre o aplicativo no fim)
   return { instalar: () => autoUpdater.quitAndInstall(false, false) };
+}
+
+// Mac sem assinatura paga da Apple: o aplicativo não pode se reinstalar sozinho. Só confere se há versão nova
+// e avisa; o botão abre a página de download no navegador. (As extensões se atualizam sozinhas normalmente.)
+function iniciarAvisoMac(log, avisar) {
+  let autoUpdater;
+  try { ({ autoUpdater } = require("electron-updater")); } catch (e) { log("atualizador indisponível: " + e.message); return null; }
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = false;
+  autoUpdater.logger = { info: () => {}, warn: () => {}, error: (m) => log("atualizador: " + m), debug: () => {} };
+  autoUpdater.on("update-available", (i) => { log(`aplicativo: versão ${i.version} disponível (Mac)`); avisar({ tipo: "mac", versao: i.version }); });
+  autoUpdater.on("error", (e) => log("atualizador: " + (e && e.message)));
+  const conferir = () => autoUpdater.checkForUpdates().catch((e) => log("atualizador: " + e.message));
+  setTimeout(conferir, 15000);
+  setInterval(conferir, 4 * 60 * 60 * 1000);
+  return { instalar: () => require("electron").shell.openExternal(`https://github.com/${REPO}/releases/latest`) };
 }
 
 module.exports = { pastaExtensoes, extensoesAoAbrir, atualizarExtensoes, iniciarAtualizadorApp };

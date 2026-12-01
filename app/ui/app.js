@@ -516,9 +516,12 @@ app.aoBaixar((d) => toast(d.estado === "completed" ? `Arquivo salvo: ${d.nome}` 
 // ---------- Atualização automática (3.0.0) ----------
 function mostrarAtualizacao(a) {
   if (!a) return;
-  $("atuTitulo").textContent = a.tipo === "app" ? `Nova versão ${a.versao} pronta` : "Ferramentas atualizadas";
-  $("atuSub").textContent = a.tipo === "app" ? "O aplicativo fecha, atualiza e abre de novo sozinho." : "Reinicie o aplicativo para usar as novas versões.";
-  $("atuAgora").textContent = a.tipo === "app" ? "Atualizar agora" : "Reiniciar agora";
+  const t = {
+    app: [`Nova versão ${a.versao} pronta`, "O aplicativo fecha, atualiza e abre de novo sozinho.", "Atualizar agora"],
+    mac: [`Nova versão ${a.versao} disponível`, "Baixe e arraste para Aplicativos, como na instalação.", "Baixar"],
+    extensoes: ["Ferramentas atualizadas", "Reinicie o aplicativo para usar as novas versões.", "Reiniciar agora"],
+  }[a.tipo] || [];
+  [$("atuTitulo").textContent, $("atuSub").textContent, $("atuAgora").textContent] = t;
   $("atuAgora").disabled = false;
   $("atualizacao").hidden = false;
 }
@@ -526,6 +529,7 @@ $("atuDepois").onclick = () => { $("atualizacao").hidden = true; };
 $("atuAgora").onclick = async () => {
   $("atuAgora").disabled = true;
   const r = await window.app.atualizar();
+  if (r === "aberto") { $("atualizacao").hidden = true; return; }
   if (r === "trabalhando") {
     $("atuSub").textContent = "Uma ferramenta está registrando agora. Atualize quando ela terminar.";
     $("atuAgora").disabled = false;

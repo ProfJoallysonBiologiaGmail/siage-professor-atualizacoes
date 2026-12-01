@@ -404,7 +404,7 @@ function diario(txt) {
 // ---------- Atualização automática (3.0.0) ----------
 let atualizadorApp = null, avisoAtualizacao = null;
 function avisarAtualizacao(a) {
-  if (avisoAtualizacao && avisoAtualizacao.tipo === "app" && a.tipo !== "app") return; // o aviso do aplicativo vale mais
+  if (avisoAtualizacao && avisoAtualizacao.tipo !== "extensoes" && a.tipo === "extensoes") return; // o aviso do aplicativo vale mais
   avisoAtualizacao = a;
   if (janela) janela.webContents.send("atualizacao", a);
 }
@@ -412,8 +412,9 @@ const trabalhando = () => Object.keys(EXTENSOES).some((id) => local[id] && local
 ipcMain.handle("app-atualizacao", () => avisoAtualizacao);
 ipcMain.handle("app-atualizar", (e) => {
   if (!janela || e.sender !== janela.webContents || !avisoAtualizacao) return false;
-  if (trabalhando()) return "trabalhando";
+  if (avisoAtualizacao.tipo !== "mac" && trabalhando()) return "trabalhando";
   pararTrabalhos();
+  if (avisoAtualizacao.tipo === "mac" && atualizadorApp) { atualizadorApp.instalar(); return "aberto"; } // Mac: só abre o download
   if (avisoAtualizacao.tipo === "app" && atualizadorApp) { setImmediate(() => atualizadorApp.instalar()); return true; }
   app.relaunch(); app.quit(); return true;
 });
