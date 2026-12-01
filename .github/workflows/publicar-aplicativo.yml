@@ -31,8 +31,8 @@ jobs:
   mac:
     needs: windows
     if: always() && (needs.windows.result == 'success' || needs.windows.result == 'skipped')
-    # macos-13 (Intel): o macos-latest (chip Apple) ficou sem máquina disponível em 01/12; monta arm64 e x64 do mesmo jeito
-    runs-on: macos-13
+    # macos-15: monta as versões para chip Apple (arm64) e Intel (x64)
+    runs-on: macos-15
     defaults:
       run:
         working-directory: app
