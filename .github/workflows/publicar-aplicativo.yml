@@ -6,10 +6,15 @@ on:
     branches: [main]
     paths: [app/package.json]
   workflow_dispatch:
+    inputs:
+      plataforma:
+        description: "todas ou mac"
+        default: todas
 permissions:
   contents: write
 jobs:
   windows:
+    if: github.event_name == 'push' || inputs.plataforma != 'mac'
     runs-on: windows-latest
     defaults:
       run:
@@ -25,7 +30,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   mac:
     needs: windows
-    runs-on: macos-latest
+    if: always() && (needs.windows.result == 'success' || needs.windows.result == 'skipped')
+    # macos-13 (Intel): o macos-latest (chip Apple) ficou sem máquina disponível em 01/12; monta arm64 e x64 do mesmo jeito
+    runs-on: macos-13
     defaults:
       run:
         working-directory: app
