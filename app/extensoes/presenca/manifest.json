@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SIAGE Presença Automática",
-  "version": "6.0.12",
+  "version": "6.1.3",
   "description": "Registra a frequência de todas as suas turmas no SIAGE, com presença para todos ou com faltas para os alunos escolhidos.",
   "permissions": [
     "activeTab",

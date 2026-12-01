@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SIAGE Registro de Aula",
-  "version": "1.5.6",
+  "version": "1.5.7",
   "description": "Gera a planilha com todas as aulas do ano e registra no SIAGE o conteúdo (objetos de conhecimento) de cada aula.",
   "permissions": [
     "activeTab",

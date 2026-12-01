@@ -52,10 +52,18 @@ function mostrarAguarde(job) {
   else $("fAguarde").querySelector(".roda").style.display = "";
 }
 
+// 6.1.3 (professor 01/12): depois de adicionar CADA aluno, os campos de escolha somem e aparece
+// "+ Adicionar outro aluno", para ficar claro que é preciso escolher o próximo
+function camposAluno(abertos) {
+  $("fCampos").hidden = !abertos;
+  $("fOutro").hidden = abertos;
+}
+
 function mostrarCaixa(job) {
   jobF = job;
   $("fAguarde").hidden = true;
   $("fCaixa").hidden = false;
+  camposAluno(true);
   $("faltas").disabled = false;
   const nT = new Set(job.grupos.map((g) => g.turma)).size;
   $("fLido").textContent = `✔ ${nT} turma(s) lida(s) no SIAGE`;
@@ -132,6 +140,13 @@ $("fAdd").addEventListener("click", async () => {
   await salvarPlano();
   desenharLista();
   mostrar("");
+  camposAluno(false);
+});
+$("fOutro").addEventListener("click", () => {
+  $("fPct").value = "";
+  calcular();
+  camposAluno(true);
+  $("fAluno").focus();
 });
 
 // Botão lilás: lê turmas, últimas aulas e alunos, sem registrar

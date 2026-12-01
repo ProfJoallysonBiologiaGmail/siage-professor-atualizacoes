@@ -42,6 +42,19 @@ function pastaExtensoes(log) {
   return padrao;
 }
 
+// 3.0.4 (professor 01/12): "tem pacote novo?" vai pela API do GitHub, que responde sem cópia guardada (a mudança
+// aparece na hora). Se a API recusar (limite de 60 consultas por hora na mesma internet), usa o endereço de sempre.
+const URL_API_PACOTE = `https://api.github.com/repos/${REPO}/contents/extensoes/pacote.json?ref=main`;
+async function lerInfoPacote() {
+  if (!process.env.SIAGE_URL_PACOTE) {
+    try {
+      const r = await net.fetch(URL_API_PACOTE, { cache: "no-store", headers: { Accept: "application/vnd.github.raw+json", "User-Agent": "SIAGE-Professor" } });
+      if (r.ok) return await r.text();
+    } catch (e) {}
+  }
+  return baixar(URL_PACOTE + "pacote.json", true);
+}
+
 async function baixar(url, comoTexto) {
   const r = await net.fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
   if (!r.ok) throw new Error(`HTTP ${r.status} em ${url}`);
@@ -50,7 +63,7 @@ async function baixar(url, comoTexto) {
 
 // Baixa o pacote novo (se houver). Devolve o número do pacote instalado agora, ou 0 se não havia nada novo.
 async function atualizarExtensoes(log) {
-  const info = JSON.parse(await baixar(URL_PACOTE + "pacote.json", true));
+  const info = JSON.parse(await lerInfoPacote());
   const assinado = Buffer.from(JSON.stringify({ ...info, assinatura: undefined }));
   if (!crypto.verify(null, assinado, CHAVE_PUBLICA, Buffer.from(info.assinatura || "", "base64"))) throw new Error("assinatura do pacote não confere");
   let atual = embutida().pacote;

@@ -135,12 +135,15 @@
   </div>
   <div class="caixaF" id="fCaixa" hidden>
     <div id="fLido"></div>
+    <div id="fCampos">
     <label for="fTurma">Turma</label><select id="fTurma"></select>
     <label for="fAluno">Aluno</label><select id="fAluno"></select>
     <label for="fPct">Frequência desejada</label><div class="pct"><input id="fPct" type="number" min="0" max="100" step="1" placeholder="75"><span>%</span></div>
     <div id="fCalc"></div>
     <button type="button" class="fAdd" id="fAdd">+ Adicionar este aluno</button>
+    </div>
     <div id="fLista"></div>
+    <button type="button" class="fAdd" id="fOutro" hidden>+ Adicionar outro aluno</button>
     <button type="button" class="fIr" id="fIr" disabled>Registrar frequências com estas faltas</button>
     <small style="display:block;text-align:center;margin-top:4px">Os outros alunos ficam presentes.</small>
   </div>
