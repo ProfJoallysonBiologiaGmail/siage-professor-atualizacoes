@@ -101,7 +101,8 @@ function iniciarAtualizadorApp(log, avisar) {
   const conferir = () => autoUpdater.checkForUpdates().catch((e) => log("atualizador: " + e.message));
   setTimeout(conferir, 15000);
   setInterval(conferir, 4 * 60 * 60 * 1000);
-  return { instalar: () => autoUpdater.quitAndInstall(true, true) };
+  // 3.0.2: instalador visível (só a tela "Atualizando", sem cliques; ele mesmo abre o aplicativo no fim)
+  return { instalar: () => autoUpdater.quitAndInstall(false, false) };
 }
 
 module.exports = { pastaExtensoes, extensoesAoAbrir, atualizarExtensoes, iniciarAtualizadorApp };

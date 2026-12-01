@@ -8,6 +8,7 @@ ManifestDPIAware true
 !include nsDialogs.nsh
 !include LogicLib.nsh
 !include WinMessages.nsh
+!include FileFunc.nsh
 
 !define MUI_INSTFILESPAGE_PROGRESSBAR smooth
 !ifndef BUILD_UNINSTALLER
@@ -31,6 +32,7 @@ Var SgDlg
   Var SgNoLaunch
   Var SgOldVer
   Var SemAtalho
+  Var SgAtualizando ; 3.0.2: "1" quando quem abriu o instalador foi o "Atualizar agora" do aplicativo (--updated)
 !endif
 
 ; ---------- utilidades (geradas para o instalador e para o desinstalador) ----------
@@ -192,11 +194,20 @@ Var SgDlg
 ; ============================ INSTALADOR ===============================
 
 Function SgGuiInit
+  ; 3.0.2: atualização pelo aplicativo = só a tela "Atualizando" com a barra, sem cliques, e o aplicativo abre no fim
+  StrCpy $SgAtualizando "0"
+  ${GetParameters} $R9
+  ClearErrors
+  ${GetOptions} $R9 "--updated" $R8
+  ${IfNot} ${Errors}
+    StrCpy $SgAtualizando "1"
+  ${EndIf}
   !insertmacro SG_GUIINIT_BODY
   !insertmacro SG_FILE x
   !insertmacro SG_FILE bg-boas-vindas
   !insertmacro SG_FILE bg-atualizar
   !insertmacro SG_FILE bg-instalando
+  !insertmacro SG_FILE bg-atualizando
   !insertmacro SG_FILE bg-concluido
   !insertmacro SG_FILE btn-instalar
   !insertmacro SG_FILE btn-atualizar
@@ -235,6 +246,9 @@ Function SgWelcome
   ReadRegStr $SgOldVer HKCU "${UNINSTALL_REGISTRY_KEY}" DisplayVersion
   StrCpy $SemAtalho "0"
   StrCpy $SgChkOn "1"
+  ${If} $SgAtualizando == "1"
+    Abort ; pula direto para "Atualizando"
+  ${EndIf}
   !insertmacro SG_PAGE_START
   !insertmacro SG_CLOSE_BUTTON SgCancel
   ${If} $SgOldVer == ""
@@ -302,7 +316,11 @@ FunctionEnd
 
 Function SgInstShow
   !insertmacro SG_HIDE 3
-  !insertmacro SG_STYLE_PROGRESS bg-instalando
+  ${If} $SgAtualizando == "1"
+    !insertmacro SG_STYLE_PROGRESS bg-atualizando
+  ${Else}
+    !insertmacro SG_STYLE_PROGRESS bg-instalando
+  ${EndIf}
 FunctionEnd
 
 ; Respeita a escolha do atalho (electron-builder cria o atalho por padrão)
@@ -321,6 +339,10 @@ FunctionEnd
 Function SgFinish
   StrCpy $SgChkOn "1"
   StrCpy $SgNoLaunch "0"
+  ${If} $SgAtualizando == "1"
+    Exec `"$INSTDIR\${PRODUCT_FILENAME}.exe"` ; abre o aplicativo atualizado e fecha o instalador
+    Abort
+  ${EndIf}
   !insertmacro SG_PAGE_START
   !insertmacro SG_CLOSE_BUTTON SgFinishClose
   !insertmacro SG_IMAGE btn-concluir 452 364 120 40
