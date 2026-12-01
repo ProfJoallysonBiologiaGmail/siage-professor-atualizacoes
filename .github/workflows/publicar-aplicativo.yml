@@ -1,0 +1,25 @@
+# Monta o instalador do SIAGE Professor para Windows e publica nas Releases.
+# Roda quando a versão em app/package.json muda. O aplicativo instalado procura as Releases para se atualizar.
+name: Publicar aplicativo
+on:
+  push:
+    branches: [main]
+    paths: [app/package.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

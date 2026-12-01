@@ -1,0 +1,184 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: #faf9f6; color: #1f2328; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.serif { font-family: Georgia, "Times New Roman", serif; font-weight: 500; }
+.sub { color: #6b665c; }
+.ok { color: #15803d; }
+.erro { color: #b91c1c; font-size: 13.5px; margin: -4px 0 14px; text-align: left; }
+.link { background: none; border: 0; padding: 0; color: #7a756b; text-decoration: underline; font-size: 13px; }
+[hidden] { display: none !important; }
+
+/* ---------- Login ---------- */
+#telaLogin { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, #fff 0, #faf9f6 60%); }
+.cartaoLogin { width: 420px; background: #fff; border: 1px solid #e6e2d9; border-radius: 18px; padding: 28px; text-align: center; }
+.logoGrande { width: 84px; height: 84px; border-radius: 22px; margin: 0 auto 18px; padding: 12px; background: #fff; border: 1px solid #e6e2d9; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+.logoGrande img { width: 100%; height: 100%; }
+.cartaoLogin h1 { font-size: 30px; margin: 0 0 6px; }
+.cartaoLogin .sub { margin: 0 0 24px; font-size: 15px; }
+.cartaoLogin label { display: block; text-align: left; font-size: 13px; font-weight: 600; margin: 0 0 6px; color: #3d3a34; }
+.cartaoLogin input:not([type=checkbox]) { width: 100%; padding: 13px 14px; border: 1px solid #d8d3c8; border-radius: 10px; font-size: 15px; margin-bottom: 16px; background: #fff; font-family: inherit; }
+.cartaoLogin input:focus { outline: 2px solid #9fd3e0; border-color: #0e7490; }
+.campoSenha { position: relative; }
+.campoSenha button { position: absolute; right: 8px; top: 8px; border: 0; background: none; color: #8a857a; font-size: 15px; padding: 4px 6px; }
+label.lembrar { display: flex !important; align-items: center; gap: 8px; font-weight: 400 !important; margin: -4px 0 20px !important; }
+.botaoEscuro { width: 100%; padding: 14px; border: 0; border-radius: 10px; background: #1f2328; color: #fff; font-size: 15px; font-weight: 600; }
+.botaoEscuro:disabled { opacity: .6; cursor: wait; }
+.seguro { margin: 16px 0 0; font-size: 12px; color: #8a857a; }
+
+/* ---------- Estrutura ---------- */
+#app { display: flex; height: 100vh; }
+.lado { width: 230px; flex: none; background: #f3f1ec; border-right: 1px solid #e6e2d9; padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; transition: width .15s; }
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; padding: 4px 8px 16px; white-space: nowrap; }
+.logo { width: 32px; height: 32px; flex: none; border-radius: 9px; background: #fff; border: 1px solid #e6e2d9; padding: 4px; display: grid; }
+.logo img { width: 100%; height: 100%; }
+.nav { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; font-size: 14px; color: #3d3a34; border: 0; background: none; text-align: left; white-space: nowrap; }
+.nav:hover { background: #ebe7de; }
+.nav.on { background: #e5e0d4; font-weight: 600; }
+.nav img { width: 22px; height: 22px; border-radius: 6px; flex: none; }
+.nav img.branco { background: #fff; padding: 2px; }
+.nav .ic { width: 22px; text-align: center; flex: none; font-size: 16px; }
+.siageNav { margin-top: 8px; border-top: 1px solid #e6e2d9; border-radius: 0 0 9px 9px; padding-top: 14px; }
+.pe { margin-top: auto; border-top: 1px solid #e6e2d9; padding-top: 12px; display: flex; align-items: center; gap: 10px; font-size: 13px; white-space: nowrap; overflow: hidden; }
+.avatar { width: 34px; height: 34px; flex: none; border-radius: 50%; background: #cfc8b8; display: grid; place-items: center; font-weight: 700; color: #4a4436; }
+/* Na tela do SIAGE o menu fica só com os ícones */
+body.modoSiage .lado { width: 72px; align-items: center; }
+body.modoSiage .lado .txt { display: none; }
+body.modoSiage .marca { padding: 4px 0 16px; }
+body.modoSiage .nav { justify-content: center; width: 48px; }
+body.modoSiage .nav img, body.modoSiage .nav .ic { width: 26px; height: 26px; }
+
+#area { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; }
+#siage { flex: 1; width: 100%; border: 0; background: #fff; }
+#barraSiage { display: none; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid #e6e2d9; background: #f6f4ef; font-size: 13px; }
+body.modoSiage #barraSiage { display: none; } /* 21/10 professor: sem a barra de cima; volta pelo menu lateral */
+#barraSiage button { border: 1px solid #d8d3c8; background: #fff; border-radius: 8px; padding: 5px 10px; }
+#siageUrl { flex: 1; color: #7a756b; font-size: 12.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tela { position: absolute; inset: 0; background: #faf9f6; overflow: auto; }
+
+/* ---------- Início ---------- */
+#inicio { padding: 40px 56px; }
+#inicio h1 { font-size: 34px; margin: 6px 0 6px; }
+#inicio > .sub { margin: 0 0 28px; font-size: 15px; }
+.chip { position: absolute; top: 30px; right: 40px; font-size: 12px; background: #f1efe9; color: #7a756b; padding: 4px 11px; border-radius: 20px; }
+.chip.ok { background: #e8f5ec; color: #15803d; }
+.chip.atencao { background: #fff4e5; color: #b45309; }
+.avisoLogin { display: flex; align-items: center; gap: 14px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 12px; padding: 12px 16px; margin: -10px 0 20px; font-size: 14px; }
+.avisoLogin span { flex: 1; }
+.avisoLogin button { border: 0; background: #c2410c; color: #fff; border-radius: 9px; padding: 8px 14px; font-weight: 600; }
+.cartoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.cartao { background: #fff; border: 1px solid #e6e2d9; border-top-width: 5px; border-radius: 18px; padding: 34px 24px 24px; display: flex; flex-direction: column; align-items: center; text-align: center; min-height: 300px; transition: transform .12s, box-shadow .12s; }
+.cartao:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(0,0,0,.10); }
+.cartao img { width: 84px; height: 84px; border-radius: 22px; margin-bottom: 20px; }
+.cartao b { font-size: 21px; }
+.cartao .info { margin-top: auto; width: 100%; border-top: 1px solid #efece5; padding-top: 14px; font-size: 13px; color: #6b665c; display: block; }
+.cartao .info strong { display: block; color: #1f2328; font-size: 15.5px; margin-top: 3px; }
+.cartao .info i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; background: #c9c3b6; }
+.cartao .info.tem i { background: #15803d; }
+.cartao .info em { display: block; font-style: normal; font-size: 12.5px; color: #8a8478; margin-top: 4px; min-height: 1.2em; }
+.cartao .info.lendo i { background: #0e7490; animation: pisca 1s infinite alternate; }
+@keyframes pisca { from { opacity: 1; } to { opacity: .25; } }
+.leitura { text-align: center; color: #8a8478; font-size: 12.5px; margin: 14px 0 0; min-height: 1.4em; }
+.leitura button { border: 0; background: none; color: #0e7490; font: inherit; font-weight: 600; cursor: pointer; padding: 0 2px; text-decoration: underline; }
+#leitor { position: fixed; left: -4000px; top: 0; width: 1280px; height: 820px; }
+.cartao.n { border-top-color: #c2410c; } .cartao.f { border-top-color: #0e7490; } .cartao.r { border-top-color: #be185d; }
+.barraAcesso { width: 100%; display: flex; align-items: center; gap: 18px; background: #1f2328; color: #fff; border: 0; border-radius: 16px; padding: 18px 24px; margin-top: 26px; text-align: left; }
+.barraAcesso:hover { background: #2b3036; }
+.logoBranco { width: 48px; height: 48px; border-radius: 12px; background: #fff; padding: 7px; display: grid; flex: none; }
+.logoBranco img { width: 100%; height: 100%; }
+.barraAcesso b { font-size: 17px; display: block; }
+.barraAcesso small { color: #c9c4b8; font-size: 13px; }
+.barraAcesso .seta { margin-left: auto; font-size: 22px; color: #c9c4b8; }
+.versao { color: #a8a296; font-size: 11.5px; margin-top: 24px; }
+
+/* ---------- Ferramenta ---------- */
+#ferramenta { display: flex; gap: 26px; padding: 26px 34px; }
+#ferramenta[hidden] { display: none; }
+.colEsq { width: 470px; flex: none; display: flex; flex-direction: column; min-height: 0; }
+.colDir { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cab { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.cab img { width: 48px; height: 48px; border-radius: 12px; }
+.cab h1 { font-size: 27px; margin: 0; }
+.cab .sub { font-size: 14px; }
+#popups { flex: 1; min-height: 0; position: relative; }
+#popups webview { position: absolute; inset: 0; border: 0; background: #faf9f6; }
+.colEsq .seguro { text-align: left; margin-top: 8px; }
+.andTopo { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 10px; font-size: 15px; }
+.pararBtn { border: 1.5px solid #c2410c; color: #c2410c; background: #fff; border-radius: 9px; padding: 6px 16px; font-weight: 600; }
+#espelho { flex: 1; width: 100%; border: 1px solid #e6e2d9; border-radius: 14px; background: #fff; }
+.vazio { flex: 1; border: 1.5px dashed #e0dbd0; border-radius: 14px; display: grid; place-items: center; text-align: center; color: #8a857a; font-size: 14px; padding: 30px; line-height: 1.6; }
+
+#toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; background: #1f2328; color: #fff; border-radius: 12px; padding: 12px 16px; display: flex; gap: 14px; align-items: center; font-size: 13.5px; box-shadow: 0 10px 30px rgba(0,0,0,.25); max-width: 80vw; }
+#toast .link { color: #c9c4b8; }
+
+/* Botão Início mais visível (1.0.3) */
+.nav .ic.casa { width: 26px; height: 26px; border-radius: 7px; background: #1f2328; color: #fff; display: grid; place-items: center; }
+.nav .ic.casa svg { width: 17px; height: 17px; }
+.navInicio .txt { font-weight: 700; font-size: 15px; }
+body.modoSiage .nav .ic.casa { width: 34px; height: 34px; border-radius: 9px; }
+body.modoSiage .nav .ic.casa svg { width: 22px; height: 22px; }
+#barraSiage #voltarInicio { display: inline-flex; align-items: center; gap: 8px; background: #1f2328; color: #fff; border: 0; border-radius: 10px; padding: 9px 16px; font-size: 15px; font-weight: 700; }
+#barraSiage #voltarInicio:hover { background: #2b3036; }
+#voltarInicio .casa svg { width: 19px; height: 19px; display: block; }
+
+/* Início com o mesmo tamanho e peso dos outros ícones (1.0.4) */
+.nav img, .nav .ic { width: 30px; height: 30px; border-radius: 8px; }
+.nav { font-size: 15px; gap: 12px; }
+.nav .ic.casa { width: 30px; height: 30px; border-radius: 8px; background: #2563eb; box-shadow: inset 0 -2px 0 rgba(0,0,0,.15); }
+.nav .ic.casa svg { width: 20px; height: 20px; }
+body.modoSiage .nav .ic.casa, body.modoSiage .nav img { width: 34px; height: 34px; }
+
+#entrarSalvo { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+#entrarSalvo[hidden], #camposLogin[hidden] { display: none; }
+.salvoTxt { text-align: center; color: #374151; line-height: 1.5; margin: 4px 0 6px; }
+.linkOutra { background: none; border: 0; color: #2563eb; cursor: pointer; font: inherit; text-decoration: underline; }
+
+#verificando { display: flex; align-items: center; justify-content: center; gap: 10px; color: #374151; padding: 18px 0 10px; }
+#verificando[hidden] { display: none; }
+#verificando .rodinha { width: 18px; height: 18px; border: 3px solid #d1d5db; border-top-color: #2563eb; border-radius: 50%; animation: girar 0.9s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+.fundoCaixa { position: fixed; inset: 0; background: rgba(17, 24, 39, .45); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.fundoCaixa[hidden] { display: none; }
+.fundoCaixa .caixa { background: #fff; border-radius: 16px; padding: 26px 28px 22px; width: min(440px, 90vw); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.fundoCaixa h2 { margin: 0 0 10px; font-size: 20px; }
+.fundoCaixa p { margin: 0 0 20px; color: #4b5563; line-height: 1.5; }
+.fundoCaixa .botoes { display: flex; justify-content: flex-end; gap: 10px; }
+.fundoCaixa .botoes button { width: auto; padding: 10px 18px; margin: 0; }
+.botaoClaro { background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 10px; color: #111827; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* ---------- Janela "Preparando sua tela inicial" ---------- */
+#caixaCarregando .caixa { width: min(460px, 90vw); text-align: left; }
+.carTopo { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+.carTopo h2 { margin: 0 !important; }
+.rodinhaGrande { width: 38px; height: 38px; border-radius: 50%; border: 4px solid #e6e2d9; border-top-color: #0e7490; flex: none; animation: girar 1s linear infinite; }
+#caixaCarregando .carTexto { margin: 0; }
+.passos { list-style: none; margin: 18px 0; padding: 0; }
+.passos li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; font-size: 15px; color: #6b665c; }
+.passos li .m { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; border: 2px solid #d8d3c8; color: #fff; background: #fff; }
+.passos li.feito { color: #1f2328; }
+.passos li.feito .m { background: #15803d; border-color: #15803d; }
+.passos li.feito .m::after { content: "✓"; }
+.passos li.agora { background: #f0f9fb; color: #0e5566; font-weight: 600; }
+.passos li.agora .m { border-color: #0e7490; border-top-color: transparent; animation: girar 1s linear infinite; }
+.passos li small { margin-left: auto; white-space: nowrap; font-weight: 400; color: #6b665c; font-size: 13px; }
+.barraCar { height: 8px; background: #efece5; border-radius: 6px; overflow: hidden; }
+.barraCar i { display: block; height: 100%; width: 10%; background: #0e7490; border-radius: 6px; transition: width .4s; }
+#caixaCarregando .carNota { font-size: 13px; color: #8a857a; margin: 12px 0 0; }
+#caixaCarregando .carNota .link { font-size: 13px; }
+/* Botão "Conferir no SIAGE" (só roda quando o professor clica) */
+.leitura #leituraBtn { margin-left: 8px; padding: 5px 12px; border: 1px solid #0e7490; border-radius: 999px; text-decoration: none; background: #fff; }
+.leitura #leituraBtn:hover { background: #ecfeff; }
+.conferir { display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0 0; color: #8a8478; font-size: 12.5px; }
+.conferir[hidden] { display: none; }
+.conferir button { padding: 4px 12px; border: 1px solid #0e7490; border-radius: 999px; background: #fff; color: #0e7490; font: inherit; font-weight: 600; cursor: pointer; }
+.conferir button:hover { background: #ecfeff; }
+.passos li[hidden] { display: none; }
+
+/* ---------- Aviso de atualização (3.0.0) ---------- */
+.avisoAtualizacao { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: flex; align-items: center; gap: 14px; max-width: 520px; padding: 14px 16px; background: #fff; border: 1px solid #e6e2d9; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+.atuIcone { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; background: #e8f3ec; color: #15803d; font-size: 20px; font-weight: 700; }
+.atuTexto { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.atuTexto small { color: #6b665c; font-size: 12.5px; }
+.atuBotao { flex: none; padding: 9px 14px; border: 0; border-radius: 9px; background: #1f2328; color: #fff; font-weight: 600; font-size: 13.5px; }
+.atuBotao:disabled { opacity: .5; cursor: default; }

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: system-ui, sans-serif; min-width: 300px; max-width: 520px; margin: 0; padding: 14px; color: #1f2937; }
+  h1 { font-size: 15px; margin: 0 0 8px; }
+  p.dica { font-size: 12px; color: #4b5563; margin: 0 0 6px; }
+  .bloco { font-size: 13px; margin-bottom: 10px; }
+  textarea { width: 100%; box-sizing: border-box; height: 90px; font: 12px ui-monospace, monospace; padding: 6px; }
+  input[type=password] { width: 100%; box-sizing: border-box; padding: 6px; margin-top: 3px; }
+  #previa { font-size: 12px; color: #374151; margin: 6px 0 10px; max-height: 130px; overflow: auto; white-space: pre-line; }
+  .erro { color: #b91c1c; } .ok { color: #15803d; }
+  label.opt { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; margin: 0 0 10px; }
+  button.principal { width: 100%; padding: 10px; font-size: 14px; font-weight: 600; border: 0; border-radius: 8px; background: #15803d; color: #fff; cursor: pointer; }
+  button.principal:hover { background: #166534; }
+  button.sec { padding: 6px 10px; border: 1px solid #9ca3af; background: #fff; border-radius: 6px; cursor: pointer; }
+  #trabalho { display: none; background: #f3f4f6; border-radius: 8px; padding: 8px; font-size: 12px; margin-bottom: 10px; }
+  #status { margin-top: 10px; font-size: 13px; white-space: pre-line; }
+  small { color: #6b7280; }
+  #gTopo { margin-bottom: 10px; }
+  #gTopo button { width: 100%; padding: 10px; font-size: 15px; }
+  #gTopo small { display: block; margin-top: 4px; white-space: pre-line; }
+  #gerador[hidden] { display: none; }
+  #gerador { border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; font-size: 13px; }
+  #gerador summary { cursor: pointer; font-weight: 600; color: #1d4ed8; }
+  #gerador .passo { margin: 8px 0 4px; }
+  #gerador select { max-width: 100%; }
+  #gMapa { width: 100%; border-collapse: collapse; font-size: 12px; margin: 4px 0; }
+  #gMapa td { padding: 3px 2px; border-bottom: 1px solid #dbeafe; vertical-align: top; }
+  #gMapa td.s { width: 14px; font-weight: 700; } #gMapa .ok { color: #15803d; } #gMapa .at { color: #c2410c; }
+  #gMapa select { width: 100%; font-size: 11px; }
+  #gResumo { font-size: 12px; white-space: pre-line; margin-top: 6px; }
+  button.azul { padding: 8px 10px; border: 0; border-radius: 6px; background: #1d4ed8; color: #fff; font-weight: 600; cursor: pointer; }
+  #usandoGerada { display: none; font-size: 12px; color: #15803d; margin: 2px 0 4px; }
+  .datas { display: flex; align-items: center; gap: 6px; margin: 4px auto 2px; max-width: 320px; justify-content: center; }
+  .datas .ateTxt { color: #6b7280; font-size: 12px; }
+  button.data { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 3px 4px; line-height: 1.15; border: 1px solid #93c5fd; background: #eff6ff; border-radius: 8px; cursor: pointer; color: #1e3a8a; }
+  button.data:hover { background: #dbeafe; border-color: #3b82f6; }
+  button.data small { font-size: 10px; color: #64748b; }
+  button.data b { font-size: 13px; text-align: center; }
+  button.data input { position: absolute; left: 0; bottom: 0; width: 100%; height: 0; opacity: 0; border: 0; padding: 0; pointer-events: none; }
+  .escolha { display: flex; gap: 8px; align-items: stretch; margin: 6px 0 2px; }
+  .escolha .ou { align-self: center; color: #6b7280; font-size: 12px; }
+  #soltar { flex: 1; display: flex; align-items: center; justify-content: center; border: 2px dashed #93c5fd; border-radius: 6px; color: #64748b; font-size: 12px; background: #f8fafc; }
+  #soltar.sobre { border-color: #1d4ed8; background: #dbeafe; color: #1d4ed8; }
+  label.arquivo { display: inline-block; margin: 0; padding: 6px 12px; border: 1px solid #1d4ed8; color: #1d4ed8; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  label.arquivo:hover { background: #eff6ff; }
+  #nomeArquivo { font-size: 12px; color: #4b5563; margin: 2px 0 4px; word-break: break-word; }
+  #nomeArquivo.gerada { color: #15803d; font-weight: 600; }
+  .opcao { margin: 4px 0 6px; } .opcao small { display: block; margin-top: 4px; font-size: 11.5px; }
+  button.principal.sec2 { background: #fff; color: #15803d; border: 2px solid #15803d; margin-bottom: 6px; }
+  button.principal.sec2:hover { background: #f0fdf4; }
+  .divisor { display: flex; align-items: center; gap: 8px; color: #9ca3af; font-size: 12px; margin: 10px 0 8px; }
+  .divisor::before, .divisor::after { content: ""; flex: 1; border-top: 1px solid #e5e7eb; }
+  button.auto { width: 100%; padding: 13px 10px; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; background: #1d4ed8; color: #fff; cursor: pointer; }
+  button.auto:hover { background: #1e40af; }
+  button.auto:disabled { background: #93c5fd; cursor: wait; }
+  .opcao small.c { text-align: center; }
+  a.linkb { display: block; text-align: center; font-size: 12.5px; color: #1d4ed8; text-decoration: underline; margin-top: 4px; }
+  #status { text-align: center; }
+  /* 6.0.0: registrar frequências com faltas */
+  button.lilas { width: 100%; padding: 13px 10px; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; background: #8b5cf6; color: #fff; cursor: pointer; }
+  button.lilas:hover { background: #7c3aed; }
+  button.lilas:disabled { background: #c4b5fd; cursor: wait; }
+  .caixaF { border: 1px solid #ddd6fe; background: #f5f3ff; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 13px; }
+  .caixaF[hidden] { display: none; }
+  .caixaF label { display: block; font-weight: 600; margin: 8px 0 3px; }
+  .caixaF select, .caixaF input { width: 100%; box-sizing: border-box; padding: 6px; border: 1px solid #c4b5fd; border-radius: 6px; font-size: 13px; background: #fff; }
+  .caixaF .pct { display: flex; gap: 8px; align-items: center; } .caixaF .pct input { width: 90px; } .caixaF .pct span { color: #4b5563; }
+  #fLido { font-size: 12px; color: #15803d; }
+  #fCalc { background: #fff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 8px; margin-top: 10px; font-size: 12.5px; line-height: 1.5; }
+  #fCalc:empty { display: none; }
+  #fCalc b.r { color: #b91c1c; } #fCalc b.g { color: #15803d; }
+  .dias { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; } .dias span { background: #fee2e2; color: #991b1b; border-radius: 10px; padding: 1px 8px; font-size: 11.5px; }
+  #fLista div { display: flex; justify-content: space-between; gap: 6px; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 5px 8px; margin-top: 4px; font-size: 12.5px; }
+  #fLista a { color: #b91c1c; text-decoration: none; white-space: nowrap; }
+  button.fAdd { width: 100%; margin-top: 10px; padding: 8px; border: 1px solid #8b5cf6; border-radius: 8px; background: #fff; color: #6d28d9; font-weight: 700; font-size: 13px; cursor: pointer; }
+  button.fIr { width: 100%; margin-top: 10px; padding: 11px; border: 0; border-radius: 10px; background: #6d28d9; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+  button.fIr:disabled { background: #c4b5fd; cursor: default; }
+  #fAguarde { text-align: center; color: #4c1d95; padding: 14px 12px; }
+  #fAguarde .roda { width: 26px; height: 26px; margin: 0 auto 8px; border: 3px solid #ddd6fe; border-top-color: #7c3aed; border-radius: 50%; animation: gira 0.9s linear infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  #fAguarde .barra { height: 6px; background: #ede9fe; border-radius: 4px; margin-top: 8px; overflow: hidden; } #fAguarde .barra div { height: 100%; width: 0; background: #8b5cf6; transition: width .4s; }
+</style>
+</head>
+<body>
+  <h1>SIAGE · Registrar frequência</h1>
+
+  <div id="trabalho">
+    <div style="display:flex;align-items:center;gap:8px">
+      <div id="trabalhoTexto" style="flex:1"></div>
+      <button class="sec" id="continuar">Continuar</button>
+      <button class="sec" id="limpar" hidden>Descartar</button>
+    </div>
+  </div>
+
+  <details id="gerador" hidden>
+    <summary>Detalhes da planilha de presença (nome, turmas, horário)</summary>
+    <small id="gCal"></small>
+    <div class="passo" id="gPasso3" style="display:none"><b>Seu nome no horário:</b>
+      <select id="gProf"></select>
+      <div><small id="gProfInfo"></small></div>
+      <div id="gMapaBox"><div style="margin-top:6px"><b>Horário → SIAGE</b></div><table id="gMapa"></table></div>
+      <button class="sec" id="gGerar" style="width:100%;margin-top:6px">Gerar de novo</button>
+      <div id="gResumo"></div>
+      <div id="gAcoes" style="display:none;gap:6px;margin-top:6px"><button class="azul" id="gBaixar" style="width:100%">Baixar planilha</button></div>
+    </div>
+    <div class="passo"><small id="gPdfInfo"></small>
+      <details style="margin-top:4px"><summary style="font-weight:400;font-size:12px">O horário da escola mudou? Usar PDFs novos</summary>
+        <input type="file" id="gPdfs" accept=".pdf" multiple style="margin-top:3px">
+        <div><small>Escolha os PDFs do PROFTECH (os 5 dias de uma vez). <a href="#" id="gVoltarEmbutido">Voltar ao horário que vem na extensão</a></small></div>
+      </details></div>
+  </details>
+
+  <div class="bloco">Senha do SIAGE (para confirmar cada registro):
+    <input type="password" id="senha" autocomplete="off">
+    <small>Fica só na memória do Chrome até terminar; nunca é gravada em disco.</small>
+  </div>
+  <div class="opcao">
+    <button class="auto" id="auto">Registrar frequências automaticamente</button>
+    <small class="c">Marca todos os alunos como presentes.</small>
+    <a href="#" class="linkb" id="conferirTudo" title="Abre todas as turmas no SIAGE, mesmo as que já estavam em dia na última vez">Conferir todas as turmas no SIAGE</a>
+  </div>
+  <div class="divisor"><span>ou</span></div>
+  <div class="opcao">
+    <button class="lilas" id="faltas">Registrar frequências com faltas</button>
+    <small class="c">Escolha alguns alunos para registrar faltas.</small>
+  </div>
+  <div class="caixaF" id="fAguarde" hidden>
+    <div class="roda"></div>
+    <b>Aguarde enquanto fazemos a leitura de suas turmas.</b>
+    <div id="fAndamento" style="margin-top:6px;color:#6b7280;font-size:12px">Lendo as turmas no SIAGE…</div>
+    <div class="barra"><div id="fBarra"></div></div>
+  </div>
+  <div class="caixaF" id="fCaixa" hidden>
+    <div id="fLido"></div>
+    <label for="fTurma">Turma</label><select id="fTurma"></select>
+    <label for="fAluno">Aluno</label><select id="fAluno"></select>
+    <label for="fPct">Frequência desejada</label><div class="pct"><input id="fPct" type="number" min="0" max="100" step="1" placeholder="75"><span>%</span></div>
+    <div id="fCalc"></div>
+    <button type="button" class="fAdd" id="fAdd">+ Adicionar este aluno</button>
+    <div id="fLista"></div>
+    <button type="button" class="fIr" id="fIr" disabled>Registrar frequências com estas faltas</button>
+    <small style="display:block;text-align:center;margin-top:4px">Os outros alunos ficam presentes.</small>
+  </div>
+  <div id="status"></div>
+  <!-- 6.0.0: a planilha de fora não é mais usada; os campos ficam escondidos porque o código ainda os lê -->
+  <div hidden>
+  <div class="bloco">
+    <div class="escolha">
+      <label class="arquivo" for="arquivo">Escolher planilha</label>
+      <span class="ou">ou</span>
+      <div id="soltar">Arraste e solte aqui</div>
+    </div>
+    <div id="nomeArquivo">nenhuma escolhida</div>
+    <input type="file" id="arquivo" accept=".xlsx,.xls,.csv,.txt" style="display:none">
+    <div id="usandoGerada"></div>
+    <textarea id="lista" hidden></textarea>
+  </div>
+  <div id="previa"></div>
+  <div class="opcao">
+    <a href="#" class="linkb" id="soBaixar">Só baixar a planilha de aulas</a>
+    <small class="c">Monta a planilha e baixa, sem registrar nada.</small>
+    <div style="text-align:center;margin-top:4px"><small id="gSiage" style="white-space:pre-line"></small></div>
+  </div>
+  </div>
+  <!-- datas e período não aparecem mais; ficam escondidos porque o código ainda os lê -->
+  <div hidden>
+    <button type="button" id="deBotao"><b id="deTexto"></b></button><input type="date" id="de">
+    <button type="button" id="ateBotao"><b id="ateTexto"></b></button><input type="date" id="ate">
+    <select id="periodo"><option value="auto">Automático pela data</option></select>
+  </div>
+  <script src="xlsx.mini.min.js"></script>
+  <script src="lib/pdf.min.js"></script>
+  <script src="calendario.js"></script>
+  <script src="horario.js"></script>
+  <script src="horario-geral.js"></script>
+  <script src="planilha-presenca.js"></script>
+  <script src="popup.js"></script>
+  <script src="gerador.js"></script>
+  <script src="datas.js"></script>
+  <script src="faltas.js"></script>
+</body>
+</html>

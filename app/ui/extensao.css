@@ -1,0 +1,37 @@
+/* Visual das telas das extensões dentro do aplicativo */
+html.no-app body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif !important; background: #faf9f6 !important; max-width: none !important; min-width: 0 !important; padding: 2px 6px 24px 2px !important; color: #1f2328; }
+html.no-app body > h1:first-child { display: none; }
+html.no-app .bloco, html.no-app #gerador, html.no-app .caixaF, html.no-app #trabalho, html.no-app #previa:not(:empty) { background: #fff; border: 1px solid #e6e2d9 !important; border-radius: 14px; padding: 14px 16px; }
+html.no-app button { border-radius: 10px !important; font-family: inherit; }
+html.no-app button.principal, html.no-app button.auto, html.no-app button.lilas, html.no-app button.verde, html.no-app button.fIr { padding: 13px !important; font-size: 14.5px !important; }
+html.no-app input:not([type=checkbox]):not([type=radio]), html.no-app select, html.no-app textarea { border: 1px solid #d8d3c8; border-radius: 9px; padding: 8px 10px; font-family: inherit; background: #fff; }
+html.no-app ::-webkit-scrollbar { width: 8px; } html.no-app ::-webkit-scrollbar-thumb { background: #d8d3c8; border-radius: 8px; }
+
+/* Registrar aulas: planejamento guardado no aplicativo */
+html.no-app .appPasso1 { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #e6e2d9; border-radius: 14px; padding: 12px 16px; margin-bottom: 12px; }
+html.no-app .appCheck { width: 26px; height: 26px; flex: none; border-radius: 50%; background: #15803d; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+html.no-app .appPasso1Txt { flex: 1; font-size: 14px; line-height: 1.35; }
+html.no-app .appPasso1Txt small { display: block; color: #6b665c; font-size: 12.5px; }
+html.no-app .appNova { border: 0; background: none; color: #15803d; font-weight: 600; font-size: 13px; padding: 4px 0; cursor: pointer; }
+html.no-app .appSelo { display: inline-block; background: #f1efe9; color: #7a756b; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; margin: 6px 0 8px; }
+html.no-app .appSelo.ok { background: #e8f5ec; color: #15803d; margin: 0 0 3px; }
+html.no-app .appPlanoLinha { display: flex; align-items: center; gap: 12px; background: #fdf2f8; border: 1px solid #f6d3e6; border-radius: 12px; padding: 12px 14px; margin: 8px 0 10px; }
+html.no-app .appXlsx { width: 42px; height: 42px; flex: none; border-radius: 10px; background: #15803d; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+html.no-app .appPlanoInfo { flex: 1; min-width: 0; font-size: 13.5px; }
+html.no-app .appPlanoInfo b { display: block; word-break: break-word; }
+html.no-app .appPlanoInfo small { color: #6b665c; font-size: 12.5px; }
+html.no-app .appBotoes { display: flex; gap: 8px; }
+html.no-app .appBotoes button { flex: 1; padding: 9px; font-weight: 600; font-size: 13px; cursor: pointer; }
+html.no-app .appTrocar { background: #fff; color: #be185d; border: 1.5px solid #be185d; }
+html.no-app .appAbrir { background: #fff; color: #3d3a34; border: 1px solid #d8d3c8; }
+html.no-app .appNota { font-size: 12px; color: #6b665c; margin: 6px 0 0; }
+html.no-app .appCentro { text-align: center; }
+html.no-app #iniciar:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Botão "Remover planilha" (notas e registro de aulas) */
+html.no-app .appRemover { display: block; width: 100%; margin-top: 8px; padding: 9px; background: #fff; color: #b91c1c; border: 1.5px solid #b91c1c; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; }
+html.no-app .appRemoverNotas { margin: 4px 0 8px; }
+html.no-app .appEscondido { display: none !important; }
+html.no-app .appConfirma { margin-top: 8px; padding: 10px; border: 1px solid #fecaca; background: #fef2f2; border-radius: 8px; font-size: 13px; color: #7f1d1d; }
+html.no-app .appConfirma .appBotoes { margin-top: 8px; }
+html.no-app .appConfirma .appRemover { margin-top: 0; }

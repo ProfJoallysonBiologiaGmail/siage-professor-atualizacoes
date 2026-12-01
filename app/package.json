@@ -1,0 +1,82 @@
+{
+  "name": "siage-professor",
+  "productName": "SIAGE Professor",
+  "version": "3.0.0",
+  "description": "Notas, frequência e registro de aulas no SIAGE",
+  "main": "main.js",
+  "author": "Prof. Joallyson",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "br.pb.siage.professor",
+    "productName": "SIAGE Professor",
+    "files": [
+      "main.js",
+      "atualizacao.js",
+      "preload-*.js",
+      "ui/**",
+      "extensoes/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": false,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "SIAGE Professor",
+      "artifactName": "SIAGE-Professor-Setup-${version}.exe",
+      "language": "1046",
+      "installerIcon": "build/installerIcon.ico",
+      "uninstallerIcon": "build/installerIcon.ico",
+      "include": "build/installer.nsh",
+      "installerLanguages": [
+        "pt_BR"
+      ],
+      "deleteAppDataOnUninstall": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.education",
+      "identity": null
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ProfJoallysonBiologiaGmail",
+        "repo": "siage-professor-atualizacoes",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "6.6.2"
+  }
+}

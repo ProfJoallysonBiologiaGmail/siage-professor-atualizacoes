@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: system-ui, sans-serif; min-width: 300px; max-width: 520px; margin: 0; padding: 14px; color: #1f2937; }
+  h1 { font-size: 15px; margin: 0 0 10px; }
+  .bloco { font-size: 13px; margin-bottom: 10px; }
+  .passo { font-size: 13px; font-weight: 700; margin: 0 0 4px; }
+  .passo span { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: #1d4ed8; color: #fff; font-size: 12px; align-items: center; justify-content: center; margin-right: 6px; }
+  input[type=password] { width: 100%; box-sizing: border-box; padding: 6px; margin-top: 3px; }
+  select { width: 100%; box-sizing: border-box; padding: 5px; margin-top: 3px; font-size: 12.5px; }
+  #previa { font-size: 12px; color: #374151; margin: 6px 0 10px; max-height: 170px; overflow: auto; white-space: pre-line; }
+  .erro { color: #b91c1c; } .ok { color: #15803d; } .aviso { color: #c2410c; }
+  button.principal { width: 100%; padding: 10px; font-size: 14px; font-weight: 600; border: 0; border-radius: 8px; background: #1d4ed8; color: #fff; cursor: pointer; }
+  button.principal:hover { background: #1e40af; }
+  button.principal:disabled { background: #93c5fd; cursor: wait; }
+  button.verde { width: 100%; padding: 10px; font-size: 14px; font-weight: 600; border: 0; border-radius: 8px; background: #15803d; color: #fff; cursor: pointer; }
+  button.verde:hover { background: #166534; }
+  button.verde:disabled { background: #86efac; cursor: wait; }
+  button.sec { padding: 6px 10px; border: 1px solid #9ca3af; background: #fff; border-radius: 6px; cursor: pointer; }
+  #trabalho { display: none; background: #f3f4f6; border-radius: 8px; padding: 8px; font-size: 12px; margin-bottom: 10px; }
+  .acoes { display: flex; gap: 6px; margin-top: 8px; }
+  .acoes button { flex: 1; white-space: nowrap; padding: 7px 6px; border-radius: 6px; background: #fff; font-weight: 600; cursor: pointer; font-size: 12px; }
+  #continuar { border: 1px solid #6b7280; color: #374151; }
+  #limpar { border: 1px solid #ea580c; color: #ea580c; }
+  .escolha { display: flex; gap: 8px; align-items: stretch; margin: 6px 0 2px; }
+  .escolha .ou { align-self: center; color: #6b7280; font-size: 12px; }
+  #soltar { flex: 1; display: flex; align-items: center; justify-content: center; border: 2px dashed #93c5fd; border-radius: 6px; color: #64748b; font-size: 12px; background: #f8fafc; }
+  #soltar.sobre { border-color: #1d4ed8; background: #dbeafe; color: #1d4ed8; }
+  label.arquivo { display: inline-block; margin: 0; padding: 6px 12px; border: 1px solid #1d4ed8; color: #1d4ed8; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  label.arquivo:hover { background: #eff6ff; }
+  #nomeArquivo { font-size: 12px; color: #4b5563; margin: 2px 0 4px; word-break: break-word; }
+  #gResumo { font-size: 12px; white-space: pre-line; margin-top: 6px; }
+  #guiaIA { display: none; margin-top: 10px; border: 1px solid #f9a8d4; background: #fdf2f8; border-radius: 10px; padding: 10px; font-size: 12.5px; }
+  #guiaIA .tit { font-weight: 700; color: #be185d; margin-bottom: 6px; font-size: 13px; }
+  #guiaIA ol { margin: 0; padding-left: 18px; }
+  #guiaIA li { margin: 4px 0; }
+  #guiaIA .msg { display: block; margin: 5px 0 3px; padding: 6px 8px; background: #fff; border: 1px dashed #f472b6; border-radius: 6px; font-style: italic; color: #374151; }
+  #copiarMsg { padding: 4px 10px; border: 1px solid #be185d; color: #be185d; background: #fff; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  #copiarMsg:hover { background: #fce7f3; }
+  #guiaIA .seta { margin-top: 6px; font-weight: 700; color: #1d4ed8; text-align: center; }
+  #detalhesGerar summary { cursor: pointer; color: #4b5563; font-size: 12px; margin-top: 6px; }
+  .divisor { border-top: 1px solid #e5e7eb; margin: 14px 0 12px; }
+  #status { margin-top: 10px; font-size: 13px; white-space: pre-line; text-align: center; }
+  a.linkb { display: block; text-align: center; font-size: 12.5px; color: #1d4ed8; text-decoration: underline; margin-top: 6px; }
+  small { color: #6b7280; }
+</style>
+</head>
+<body>
+  <h1>SIAGE · Registro de aula</h1>
+
+  <div id="trabalho">
+    <div style="display:flex;align-items:center;gap:8px">
+      <div id="trabalhoTexto" style="flex:1"></div>
+      <button class="sec" id="continuar">Continuar</button>
+      <button class="sec" id="limpar" hidden>Descartar</button>
+    </div>
+  </div>
+  <div class="bloco">
+    <div class="passo"><span>1</span>Planilha das minhas aulas</div>
+    <small>Lê suas turmas no SIAGE e cria uma planilha com todas as suas aulas do ano (uma aba por turma), com espaço para o conteúdo de cada aula e um prompt para uma IA (ChatGPT, Gemini, Claude) planejar o ano inteiro.</small>
+    <button class="verde" id="gerar" style="margin-top:8px">Gerar planilha das minhas aulas</button>
+    <div id="gResumo"></div>
+    <div id="guiaIA">
+      <div class="tit">Agora crie o plano de aulas com uma IA</div>
+      <ol>
+        <li>A planilha foi baixada (veja em Downloads).</li>
+        <li>Abra uma IA que aceite arquivos Excel (ChatGPT, Gemini, Claude, Copilot), anexe a planilha e envie:
+          <span class="msg" id="msgIA">Siga o PROMPT PARA A IA da aba Instruções desta planilha e me devolva a planilha preenchida em .xlsx</span>
+          <button id="copiarMsg">Copiar mensagem</button></li>
+        <li>Baixe a planilha que a IA devolver e confira.</li>
+        <li>Traga de volta e anexe abaixo, no passo 2.</li>
+      </ol>
+      <div class="seta">↓ anexe a planilha da IA aqui embaixo ↓</div>
+    </div>
+  </div>
+
+  <div class="divisor"></div>
+
+  <div class="bloco">
+    <div class="passo"><span>2</span>Anexar a planilha preenchida e registrar</div>
+    <small>Anexe a planilha que a IA devolveu (ou que você preencheu). Só as aulas com conteúdo, até hoje, são registradas no SIAGE.</small>
+    <div class="escolha">
+      <label class="arquivo" for="arquivo">Escolher planilha</label>
+      <span class="ou">ou</span>
+      <div id="soltar">Arraste e solte aqui</div>
+    </div>
+    <div id="nomeArquivo">nenhuma escolhida</div>
+    <input type="file" id="arquivo" accept=".xlsx,.xls" style="display:none">
+  </div>
+  <div id="previa"></div>
+  <div class="bloco">Senha do SIAGE <small>(só se o SIAGE pedir ao salvar)</small>:
+    <input type="password" id="senha" autocomplete="off">
+    <small>Fica só na memória do Chrome até terminar; nunca é gravada em disco.</small>
+  </div>
+  <button class="principal" id="iniciar">Atualizar registro de aulas</button>
+  <a href="#" class="linkb" id="conferirTudo" title="Abre todas as turmas no SIAGE, mesmo as que já estavam em dia na última vez">Conferir todas as turmas no SIAGE</a>
+  <div id="status"></div>
+
+  <script src="xlsx.mini.min.js"></script>
+  <script src="calendario.js"></script>
+  <script src="horario.js"></script>
+  <script src="horario-geral.js"></script>
+  <script src="planilha-registro.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

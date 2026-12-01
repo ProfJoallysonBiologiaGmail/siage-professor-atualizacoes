@@ -1,0 +1,13 @@
+{
+  "pacote": 1,
+  "appMinimo": "3.0.0",
+  "versoes": {
+    "notas": "2.0.3",
+    "presenca": "6.0.12",
+    "registro": "1.5.6"
+  },
+  "criado": "2026-12-01T12:32:41.787Z",
+  "arquivo": "pacote-1.json.gz",
+  "sha256": "33f02de6e0f4159bfc7a2002bf097cc6096d51a9d0cc62d511e0e841b38bfdd5",
+  "assinatura": "Hvm1a4itkZc/3MrqhpZ24AZVXw76yg+35TtdUq4lW8odtMo1a5o68uBgoWyelROL99GUo/Uf9EAUvs3brbBnAQ=="
+}

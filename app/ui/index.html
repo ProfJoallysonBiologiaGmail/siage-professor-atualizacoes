@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src 'self' about:; child-src 'self'">
+<title>SIAGE Professor</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- Tela de login (primeiro acesso ou depois de Sair) -->
+<section id="telaLogin" hidden>
+  <form id="formLogin" class="cartaoLogin" autocomplete="off">
+    <div class="logoGrande"><img src="siage-logo.svg" alt=""></div>
+    <h1 class="serif">SIAGE Professor</h1>
+    <p class="sub">Entre com o mesmo login e senha do SIAGE.</p>
+    <div id="erroLogin" class="erro" hidden></div>
+    <div id="verificando" hidden><span class="rodinha"></span> <span id="verificandoTxt">Verificando sua conta no SIAGE…</span></div>
+    <div id="entrarSalvo" hidden>
+      <p class="salvoTxt">Sua senha está guardada neste computador.<br>Entrar como <b id="salvoUsuario"></b></p>
+      <button class="botaoEscuro" type="button" id="entrarSalvoBtn">Entrar</button>
+      <button class="linkOutra" type="button" id="outraConta">Usar outra conta</button>
+    </div>
+    <div id="camposLogin">
+    <label for="usuario">CPF ou login</label>
+    <input id="usuario" required spellcheck="false">
+    <label for="senhaLogin">Senha</label>
+    <div class="campoSenha"><input id="senhaLogin" type="password" required><button type="button" id="verSenha" title="Mostrar a senha">👁</button></div>
+    <label class="lembrar"><input type="checkbox" id="lembrar" checked> Lembrar meus dados neste computador</label>
+    <button class="botaoEscuro" type="submit">Entrar</button>
+    </div>
+  </form>
+</section>
+
+<div id="app">
+  <aside class="lado">
+    <div class="marca"><span class="logo"><img src="siage-logo.svg" alt=""></span><span class="txt">SIAGE Professor</span></div>
+    <button class="nav on navInicio" data-ir="inicio" title="Início"><span class="ic casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2 12 4l9 7.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></span><span class="txt">Início</span></button>
+    <button class="nav" data-ir="presenca"><img src="icone-presenca.png" alt=""><span class="txt">Registrar frequência</span></button>
+    <button class="nav" data-ir="notas"><img src="icone-notas.png" alt=""><span class="txt">Registrar notas</span></button>
+    <button class="nav" data-ir="registro"><img src="icone-registro.png" alt=""><span class="txt">Registrar aulas</span></button>
+    <button class="nav siageNav" data-ir="siage"><img class="branco" src="siage-logo.svg" alt=""><span class="txt">SIAGE</span></button>
+    <div class="pe">
+      <span class="avatar" id="avatar">P</span>
+      <div class="txt"><b id="nomeProf">Professor</b><br><button id="sair" class="link">Sair</button></div>
+    </div>
+  </aside>
+
+  <main id="area">
+    <!-- O SIAGE fica sempre aberto aqui atrás; as outras telas ficam por cima -->
+    <div id="barraSiage">
+      <button id="voltarInicio"><span class="casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2 12 4l9 7.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></span>Voltar ao início</button>
+      <button id="siageVoltar" title="Voltar">←</button>
+      <button id="siageRecarregar" title="Recarregar">⟳</button>
+      <span id="siageUrl">🔒 professor.see.pb.gov.br</span>
+      <span id="siageLogado" class="ok"></span>
+    </div>
+
+    <section id="inicio" class="tela">
+      <span id="conexao" class="chip">● Conectando ao SIAGE…</span>
+      <h1 class="serif" id="saudacao">Olá, professor</h1>
+      <p class="sub">O que você quer fazer hoje?</p>
+      <div id="avisoLogin" class="avisoLogin" hidden>
+        <span id="avisoLoginTxt">Não consegui entrar no SIAGE sozinho.</span>
+        <button id="avisoLoginBtn">Abrir o SIAGE para entrar</button>
+      </div>
+      <div class="cartoes">
+        <button class="cartao f" data-ir="presenca"><img src="icone-presenca.png" alt=""><b>Registrar frequência</b>
+          <span class="info"><i></i><span>Última frequência registrada</span><strong id="infoPresenca">—</strong><em id="detPresenca"></em></span></button>
+        <button class="cartao n" data-ir="notas"><img src="icone-notas.png" alt=""><b>Registrar notas</b>
+          <span class="info"><i></i><span>Últimas notas lançadas</span><strong id="infoNotas">—</strong><em id="detNotas"></em></span></button>
+        <button class="cartao r" data-ir="registro"><img src="icone-registro.png" alt=""><b>Registrar aulas</b>
+          <span class="info"><i></i><span>Último registro de aula</span><strong id="infoRegistro">—</strong><em id="detRegistro"></em></span></button>
+      </div>
+      <p class="leitura"><span id="leituraTxt"></span></p>
+      <button class="barraAcesso" data-ir="siage">
+        <span class="logoBranco"><img src="siage-logo.svg" alt=""></span>
+        <span><b>Acessar o SIAGE</b><small>Abre o site do SIAGE já logado, dentro do aplicativo.</small></span>
+        <span class="seta">→</span>
+      </button>
+      <p class="versao" id="versao"></p>
+    </section>
+
+    <section id="ferramenta" class="tela" hidden>
+      <div class="colEsq">
+        <div class="cab"><img id="ferIcone" alt=""><div><h1 class="serif" id="ferTitulo"></h1><span class="sub" id="ferSub"></span></div></div>
+        <div id="popups"></div>
+        <p class="seguro">🔒 Usa a senha do seu login. Você não precisa digitar de novo.</p>
+      </div>
+      <div class="colDir">
+        <div class="andTopo"><b>Andamento</b><button id="parar" class="pararBtn" hidden>Parar</button></div>
+        <iframe id="espelho" sandbox="allow-same-origin" title="Andamento"></iframe>
+        <div id="semAndamento" class="vazio">O andamento de cada turma aparece aqui quando você começar.<br><small>O SIAGE trabalha escondido. Clique em “SIAGE” no menu se quiser ver.</small></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" hidden><span id="toastTxt"></span><button id="toastBtn" class="link" hidden>Mostrar na pasta</button><button id="toastX" class="link">✕</button></div>
+
+<!-- Confirmação de saída (janela do próprio aplicativo: o confirm() do Windows trava os campos depois) -->
+<div id="caixaSair" class="fundoCaixa" hidden>
+  <div class="caixa">
+    <h2>Sair da conta?</h2>
+    <p>Os trabalhos em andamento param e tudo o que o aplicativo guardou desta conta é apagado neste computador: a senha, os planejamentos e os dados das ferramentas.</p>
+    <div class="botoes"><button id="sairNao" class="botaoClaro" type="button">Cancelar</button><button id="sairSim" class="botaoEscuro" type="button">Sair e apagar</button></div>
+  </div>
+</div>
+
+<!-- Primeiro acesso desta conta: confere no SIAGE o que já foi registrado -->
+<div id="caixaCarregando" class="fundoCaixa" hidden>
+  <div class="caixa">
+    <div class="carTopo"><span class="rodinhaGrande"></span><h2>Conferindo seus registros no SIAGE</h2></div>
+    <p class="carTexto">Como é o primeiro acesso, o aplicativo confere o que já foi registrado no SIAGE. Depois disso, a tela inicial acompanha os registros feitos pelo aplicativo.</p>
+    <ul class="passos">
+      <li id="passo1"><span class="m"></span>Lendo suas turmas<small id="passo1x"></small></li>
+      <li id="passo2"><span class="m"></span>Conferindo frequências, aulas e notas<small id="passo2x"></small></li>
+      <li id="passo3" hidden><span class="m"></span>Conferindo turma por turma<small id="passo3x"></small></li>
+    </ul>
+    <div class="barraCar"><i id="barraCar"></i></div>
+    <p class="carNota">Esta janela fecha sozinha quando terminar. <button id="carFechar" class="link" type="button">Parar e conferir depois</button></p>
+  </div>
+</div>
+
+<!-- 3.0.0: aviso de atualização pronta -->
+<div id="atualizacao" class="avisoAtualizacao" hidden role="status">
+  <span class="atuIcone">↻</span>
+  <span class="atuTexto"><b id="atuTitulo"></b><small id="atuSub"></small></span>
+  <button id="atuDepois" class="link" type="button">Depois</button>
+  <button id="atuAgora" class="atuBotao" type="button">Atualizar agora</button>
+</div>
+
+<script src="app.js"></script>
+<script src="leitor.js"></script>
+</body>
+</html>

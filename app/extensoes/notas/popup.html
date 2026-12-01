@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --cor: #C2410C; --escura: #9A3412; --claro: #FFF7ED; --tracejado: #FDBA74; --trilho: #F3F4F6; --fundo: #FAFAF9; --borda: #E7E5E4; --texto: #1C1917; }
+  body { font-family: system-ui, sans-serif; min-width: 300px; max-width: 520px; margin: 0; padding: 12px; color: var(--texto); background: var(--fundo); }
+  h1 { font-size: 15px; margin: 2px 2px 10px; }
+  p.dica { font-size: 12px; color: #4b5563; margin: 0 0 6px; }
+  .bloco { font-size: 13px; margin-bottom: 10px; }
+  .card { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 12px 10px; margin-bottom: 10px; }
+  .passo { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; margin: 0 0 10px; white-space: nowrap; overflow: hidden; }
+  .num { width: 20px; height: 20px; border-radius: 50%; background: var(--cor); color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .linha { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .rotulo { font-size: 13px; color: #4b5563; font-weight: 600; }
+  #bimMontar { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--trilho); border-radius: 9px; padding: 3px; gap: 3px; }
+  #bimMontar span { padding: 6px 0; text-align: center; font-weight: 700; font-size: 13px; color: #4b5563; border-radius: 7px; cursor: pointer; user-select: none; }
+  #bimMontar span.on { background: #fff; color: var(--cor); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  #montar { width: 100%; padding: 10px; border: 1.5px solid var(--cor); background: #fff; color: var(--cor); border-radius: 9px; font-weight: 700; font-size: 14px; cursor: pointer; }
+  #montar:hover { background: var(--claro); }
+  #soltar { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px; border: 2px dashed var(--tracejado); border-radius: 10px; background: var(--claro); cursor: pointer; }
+  #soltar.sobre { border-color: var(--cor); background: #FFEDD5; }
+  #soltar b, #soltar span { pointer-events: none; }
+  #soltar b { color: var(--cor); font-size: 14px; } #soltar span { color: #6b7280; font-size: 12px; }
+  #nomeArquivo { display: inline-block; margin: 6px 0; font-size: 12px; color: #6b7280; }
+  input[type=password] { width: 100%; box-sizing: border-box; padding: 8px; margin-top: 4px; border: 1px solid var(--borda); border-radius: 8px; }
+  #previa { font-size: 12px; color: #374151; margin: 0 0 8px; max-height: 150px; overflow: auto; white-space: pre-line; }
+  .erro { color: #b91c1c; } .ok { color: #15803d; }
+  label.opt { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 2px 0 8px; cursor: pointer; }
+  label.opt input { accent-color: var(--cor); width: 16px; height: 16px; margin: 0; }
+  button.principal { width: 100%; padding: 11px; font-size: 14px; font-weight: 700; border: 0; border-radius: 9px; background: var(--cor); color: #fff; cursor: pointer; }
+  button.principal:hover { background: var(--escura); }
+  button.sec { padding: 1px 7px; font-size: 12px; border: 1px solid #d6d3d1; background: #fff; border-radius: 6px; cursor: pointer; }
+  #trabalho { display: none; background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 8px 10px; font-size: 13px; margin-bottom: 10px; }
+  .trab { display: flex; align-items: center; gap: 8px; }
+  #trabalhoTexto { flex: 1; min-width: 0; font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trab button { white-space: nowrap; padding: 6px 8px; border-radius: 8px; background: #fff; border: 1px solid var(--cor); color: var(--cor); font-weight: 600; font-size: 12px; cursor: pointer; }
+  .trab button[hidden], .trab a[hidden] { display: none; }
+  #relatorio { font-size: 12px; color: var(--cor); white-space: nowrap; }
+  #status { margin-top: 10px; font-size: 13px; white-space: pre-line; }
+  small { color: #6b7280; }
+  #conferirTudo { display: block; text-align: center; margin-top: 8px; font-size: 12px; color: var(--cor); }
+</style>
+</head>
+<body>
+  <h1>SIAGE · Lançar notas</h1>
+
+  <div id="trabalho">
+    <div class="trab">
+      <div id="trabalhoTexto"></div>
+      <button id="continuar" hidden>Continuar</button>
+      <a href="#" id="relatorio" hidden>Relatório</a>
+      <button id="montada" hidden>Baixar planilha</button>
+      <button id="limpar" hidden>Descartar</button>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="passo"><span class="num">1</span> Montar planilha em branco pelo SIAGE</div>
+    <div class="linha"><span class="rotulo">Bimestre</span>
+      <div id="bimMontar" data-valor=""><span data-b="1">1º</span><span data-b="2">2º</span><span data-b="3">3º</span><span data-b="4">4º</span></div>
+    </div>
+    <button id="montar">Montar planilha</button>
+  </section>
+
+  <section class="card">
+    <div class="passo"><span class="num">2</span> Anexar a planilha preenchida e lançar</div>
+    <label id="soltar" for="arquivo"><b>Escolher planilha(s)</b><span>ou arraste os arquivos para cá (pode ser mais de uma)</span></label>
+    <div><span id="nomeArquivo">nenhuma escolhida</span> <button id="tirarPlanilha" class="sec" title="Tirar a planilha escolhida" style="display:none">×</button></div>
+    <input type="file" id="arquivo" accept=".xlsx,.xls,.csv" multiple style="display:none">
+    <div id="previa"></div>
+    <label class="opt"><input type="checkbox" id="parcial"> <span>Só salvar parcialmente</span></label>
+    <label class="opt"><input type="checkbox" id="editarLancadas"> <span>Corrigir notas já lançadas</span></label>
+    <div class="bloco">Senha do SIAGE <small>(só se o SIAGE pedir ao lançar)</small>
+      <input type="password" id="senha" autocomplete="off">
+    </div>
+    <button class="principal" id="iniciar">Lançar notas</button>
+    <a href="#" id="conferirTudo" title="Abre todas as turmas no SIAGE, mesmo as que já foram lançadas antes">Conferir todas as turmas no SIAGE</a>
+  </section>
+  <div id="status"></div>
+  <script src="xlsx.mini.min.js"></script>
+  <script src="planilha.js"></script>
+  <script src="formato.js"></script>
+  <script src="montar.js"></script>
+  <script src="relatorio.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
