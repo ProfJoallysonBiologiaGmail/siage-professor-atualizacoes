@@ -231,6 +231,7 @@ const ESCOLHE_ANO_MATRICULA = (lembrado) => `(async () => {
 })()`;
 let ultimaEscolha = [], tentouEscolha = 0, escolhendo = false;
 let fase = "nada", enviadoEm = 0, tentativas = 0, inicioLogin = Date.now();
+let logadoDesde = 0, autoEntrou = false; const abertoEm = Date.now(); // 3.0.1
 let estadoSiage = null; // o que a página do SIAGE mostrava na última olhada
 // "Falha na operação." no meio de um registro: fecha o aviso e recarrega a página (no máximo 6 vezes em 10 minutos)
 let falhas = [];
@@ -272,7 +273,13 @@ async function checarLogin() {
   if (s.logado) recargas = 0;
   // 20/10 (professor): a tela de login do aplicativo só fecha quando o SIAGE confirma a entrada
   if (s.logado || s.escolha) autorizado = false;
-  if (s.logado && !$("telaLogin").hidden && $("camposLogin").hidden && $("entrarSalvo").hidden) { $("telaLogin").hidden = true; entrandoDesde = 0; }
+  // 3.0.1 (professor 01/12): ao abrir, o SIAGE às vezes mostra a sessão antiga como logada e só depois manda para o login.
+  // A tela inicial só aparece quando o servidor do SIAGE aceitou a sessão (ou ela ficou logada por 8 s).
+  if (s.logado) { if (!logadoDesde) logadoDesde = Date.now(); autoEntrou = false; } else logadoDesde = 0;
+  if (s.logado && !$("telaLogin").hidden && $("camposLogin").hidden && $("entrarSalvo").hidden) {
+    const api = await app.apiSiage().catch(() => null);
+    if ((api && api.okEm && api.okEm > abertoEm) || Date.now() - logadoDesde > 8000) { $("telaLogin").hidden = true; entrandoDesde = 0; }
+  }
   if (s.escolha && !$("verificando").hidden) $("verificandoTxt").textContent = "Escolhendo 2026 e ECIT Dom Marcelo…";
   if (s.logado) {
     if (fase === "escolha" && tela === "siage") ir("inicio");
@@ -324,7 +331,13 @@ async function checarLogin() {
       fase = "nada";
     }
     if (fase === "nada" && !s.carregando && !autorizado) {
-      // O SIAGE está deslogado: o professor clica em "Entrar" e o aplicativo usa o login guardado
+      // 3.0.1 (professor 01/12): sessão do SIAGE expirada e senha guardada: entra sozinho, sem a tela "Entrar"
+      // (uma vez; se o SIAGE recusar a senha, aparecem os campos do login como antes)
+      if (!autoEntrou) {
+        const c = await app.credenciais().catch(() => null);
+        if (c && c.senha) { autoEntrou = true; autorizado = true; tentativas = 0; mostrarEntrando(); app.log("siage: sessão expirada, entrando sozinho com o login guardado"); return; }
+      }
+      // Sem senha guardada: o professor entra pela tela de login
       if ($("telaLogin").hidden || !$("verificando").hidden) mostrarLogin();
       return;
     }

@@ -1,7 +1,7 @@
 {
   "name": "siage-professor",
   "productName": "SIAGE Professor",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Notas, frequência e registro de aulas no SIAGE",
   "main": "main.js",
   "author": "Prof. Joallyson",

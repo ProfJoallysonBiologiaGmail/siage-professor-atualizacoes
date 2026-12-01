@@ -298,6 +298,7 @@ ipcMain.handle("app-estado", () => ({
 // Leitura rápida (JSON do SIAGE): a identificação que a página do SIAGE manda ao servidor dela.
 // Fica só na memória, nunca em arquivo, e some ao Sair. Só é usada para LER.
 const apiSiage = {};
+const comAutorizacao = new Set(); // pedidos ao servidor do SIAGE que levaram a identificação da sessão
 ipcMain.handle("app-api-siage", (e) => (e.sender === janela.webContents ? { ...apiSiage } : null));
 // ---------- Dados guardados de cada professor (20/10, professor) ----------
 // Ao Sair (ou quando outra pessoa entra), os dados das ferramentas, as planilhas e os registros do aplicativo
@@ -571,7 +572,7 @@ app.whenReady().then(async () => {
   sesSiage.webRequest.onBeforeSendHeaders({ urls: ["https://api.esaber-professor.see.pb.gov.br/*"] }, (d, cb) => {
     const h = d.requestHeaders || {};
     const aut = h.Authorization || h.authorization;
-    if (aut) apiSiage.autorizacao = aut;
+    if (aut) { apiSiage.autorizacao = aut; comAutorizacao.add(d.id); }
     try {
       for (const [k, v] of new URL(d.url).searchParams) {
         if (/^anoLetivoId$/i.test(k) && v) apiSiage.ano = v;
@@ -605,7 +606,14 @@ app.whenReady().then(async () => {
       fs.appendFileSync(arq, `${new Date(p.em).toLocaleString("pt-BR")}  ${p.metodo} ${p.url}  → ${resultado}\n${p.corpo}\n\n`);
     } catch (e) {}
   };
-  sesSiage.webRequest.onCompleted({ urls: ["https://api.esaber-professor.see.pb.gov.br/*"] }, (d) => anotarEnvio(d, d.statusCode));
+  sesSiage.webRequest.onCompleted({ urls: ["https://api.esaber-professor.see.pb.gov.br/*"] }, (d) => {
+    // 3.0.1: o servidor do SIAGE aceitou (200) ou recusou (401/403) a sessão. A tela inicial só abre com a sessão aceita.
+    if (comAutorizacao.delete(d.id)) {
+      if (d.statusCode >= 200 && d.statusCode < 300) apiSiage.okEm = Date.now();
+      else if (d.statusCode === 401 || d.statusCode === 403) apiSiage.okEm = 0;
+    }
+    anotarEnvio(d, d.statusCode);
+  });
   sesSiage.webRequest.onErrorOccurred({ urls: ["https://api.esaber-professor.see.pb.gov.br/*"] }, (d) => anotarEnvio(d, d.error));
   // O SIAGE não precisa de câmera, microfone, localização etc.
   for (const s of [session.defaultSession, sesSiage]) s.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
