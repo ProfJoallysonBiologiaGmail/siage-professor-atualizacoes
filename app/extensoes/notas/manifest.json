@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SIAGE Notas Automáticas",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "Lança as notas dos alunos no SIAGE a partir de uma planilha e compara a lista de alunos do SIAGE com a planilha.",
   "permissions": [
     "activeTab",

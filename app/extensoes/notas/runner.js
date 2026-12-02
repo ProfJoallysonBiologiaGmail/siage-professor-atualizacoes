@@ -67,10 +67,13 @@
       erro: { fundo: "#fef2f2", borda: "#dc2626", cor: "#b91c1c", selo: "✖ Com erro" },
       fora: { fundo: "#f9fafb", borda: "#9ca3af", cor: "#4b5563", selo: "– Sem avaliação" },
       fila: { fundo: "#fff", borda: "#d1d5db", cor: "#374151", selo: "Na fila" },
+      parcial: { fundo: "#fff7ed", borda: "#ea580c", cor: "#c2410c", selo: "⚠ SÓ SALVO PARCIALMENTE", forte: true },
+      bloqueado: { fundo: "#fef2f2", borda: "#dc2626", cor: "#b91c1c", selo: "✖ NADA SALVO", forte: true },
     };
-    const sits = job.grupos.map((g, i) => g.estado === "pendente" ? (i === atualGi ? "agora" : "fila") : ESTILO[g.estado] ? g.estado : "fila");
-    const nFim = sits.filter((x) => x === "ok" || x === "fora").length;
-    const nErro = sits.filter((x) => x === "erro").length;
+    const sits = job.grupos.map((g, i) => g.estado === "pendente" ? (i === atualGi ? "agora" : "fila") : g.estado === "ok" && g.parcialAuto ? "parcial" : g.estado === "erro" && g.bloqueado ? "bloqueado" : ESTILO[g.estado] ? g.estado : "fila");
+    const nFim = sits.filter((x) => x === "ok" || x === "fora" || x === "parcial").length;
+    const nErro = sits.filter((x) => x === "erro" || x === "bloqueado").length;
+    const nParcial = sits.filter((x) => x === "parcial").length;
     const total = job.grupos.length;
     const pct = total ? Math.round(((nFim + nErro) / total) * 100) : 0;
     const linhas = job.grupos.map((g, i) => {
@@ -80,15 +83,16 @@
       const conta = lendo
         ? (g.siage ? `<b style="color:#15803d">${g.siage.length}</b> aluno(s) lidos` : g.novo ? "" : `${(g.todos || g.alunos).length} aluno(s) na planilha`)
         : `<b style="color:#15803d">${g.rel ? g.rel.digitadas : g.estado === "ok" ? notas : 0}✔</b> de ${notas} nota(s)`;
-      const selo = `<span style="float:right;font-size:11px;font-weight:600;color:${e.cor};${sits[i] === "fila" ? "font-weight:400;color:#9ca3af;" : ""}">${e.selo}</span>`;
-      return `<div style="margin-top:4px;padding:5px 7px;border-radius:6px;background:${e.fundo};border-left:3px solid ${e.borda}">${selo}<b style="color:${e.cor}">${esc(g.turma)} · ${esc(g.componente)}</b>${conta ? ": " + conta : ""}` +
+      const selo = e.forte ? `<span style="float:right;font-size:11px;font-weight:700;color:#fff;background:${e.borda};border-radius:4px;padding:1px 5px">${e.selo}</span>`
+        : `<span style="float:right;font-size:11px;font-weight:600;color:${e.cor};${sits[i] === "fila" ? "font-weight:400;color:#9ca3af;" : ""}">${e.selo}</span>`;
+      return `<div style="margin-top:4px;padding:5px 7px;border-radius:6px;background:${e.fundo};${e.forte ? `border:2px solid ${e.borda}` : `border-left:3px solid ${e.borda}`}">${selo}<b style="color:${e.cor}">${esc(g.turma)} · ${esc(g.componente)}</b>${conta ? ": " + conta : ""}` +
         `<br><small style="color:#6b7280">${g.bimestre}º bimestre${lendo ? "" : ` · ${g.alunos.length} aluno(s) com nota`}</small>` +
-        (g.msg && !/^\d+ nota\(s\) lançadas$/.test(g.msg) ? `<div style="font-size:12px;color:${g.estado === "erro" ? "#b91c1c" : "#4b5563"}">${esc(g.msg)}</div>` : "") +
+        (g.msg && !/^\d+ nota\(s\) lançadas$/.test(g.msg) ? `<div style="font-size:12px;color:${e.forte ? e.cor : g.estado === "erro" ? "#b91c1c" : "#4b5563"};${e.forte ? "font-weight:600;" : ""}">${esc(g.msg)}</div>` : "") +
         (g.comparacao && !g.novo && g.comparacao.soSiage.length ? `<div style="font-size:12px;color:#92400e">No SIAGE e não na planilha: ${g.comparacao.soSiage.map(esc).join(", ")}</div>` : "") +
         (g.comparacao && g.comparacao.soPlanilha.length ? `<div style="font-size:12px;color:#b91c1c">Na planilha e não no SIAGE: ${g.comparacao.soPlanilha.map((a) => esc(a.nome) + (a.parecido ? ` (no SIAGE: ${esc(a.parecido)}?)` : "")).join(", ")}</div>` : "") +
         "</div>";
     }).join("");
-    const contagem = total ? `<div style="font-size:12px;color:#15803d;font-weight:600;margin:6px 0 3px">Turmas finalizadas: ${nFim} de ${total}${nErro ? `<span style="color:#b91c1c"> · ${nErro} com erro</span>` : ""}</div>
+    const contagem = total ? `<div style="font-size:12px;color:#15803d;font-weight:600;margin:6px 0 3px">Turmas finalizadas: ${nFim} de ${total}${nParcial ? `<span style="color:#c2410c"> · ${nParcial} só salva${nParcial === 1 ? "" : "s"} parcialmente</span>` : ""}${nErro ? `<span style="color:#b91c1c"> · ${nErro} com erro</span>` : ""}</div>
       <div style="height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden;margin-bottom:4px"><div style="height:100%;width:${pct}%;background:#16a34a"></div></div>` : "";
     painel.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
       <b>${rodando ? ({ comparar: "Comparando alunos", montar: "Montando a planilha" }[job.modo] || "Lançando notas") : job.status === "concluido" ? "Concluído" : "Parado"}</b>
@@ -361,6 +365,9 @@
     if (!doBim) return { erro: `não achei o ${grupo.bimestre}º Bimestre na lista de avaliações` };
     // 28/10: no aplicativo "Corrigir notas já lançadas" fica sempre ligado: turma já lançada é corrigida pela página
     if (/lancad/.test(norm(doBim.situacao)) && !/pendente|nao lanc/.test(norm(doBim.situacao))) return job.editarLancadas ? { pagina: true, msg: "já lançada: corrigida pela página" } : { jaLancada: true };
+    // 02/12: o SIAGE só deixa "Lançar notas" quando os bimestres anteriores estão lançados; senão vai pela página (Salvar Parcialmente)
+    const anteriorAberto = dado.some((x) => /somativa/.test(norm(x.tipo)) && parseInt(String(x.periodo || ""), 10) < Number(grupo.bimestre) && !(/lancad/.test(norm(x.situacao)) && !/pendente|nao lanc/.test(norm(x.situacao))));
+    if (anteriorAberto) return { pagina: true, msg: "bimestres anteriores ainda sem lançar" };
     if (!job.jsonAvaliacaoChaves) job.jsonAvaliacaoChaves = Object.keys(doBim).slice(0, 40);
     // 21/10: o "id" da linha não é o da avaliação (PUT com ele deu 400); o da tela /registrar/<id> é outro campo
     const chaveAv = Object.keys(doBim).find((k) => /^(registroAvaliacaoId|idRegistroAvaliacao|registroAvaliacao)$/i.test(k) && typeof doBim[k] === "string");
@@ -601,7 +608,11 @@
     const semAvaliacao = !linha || /nao se aplica|sem avaliac|inexistent|nao possui/.test(linha.situacao);
     if (job.modo === "montar" && semAvaliacao) return { semAvaliacao: true };
     if (!linha) return { erro: `não achei o ${grupo.bimestre}º Bimestre na lista de avaliações` };
-    const lapis = linha.tr.querySelector("#btn-registrar, button[title=registrar], button[title=Registrar]");
+    // 02/12: bimestre já salvo antes aparece com o lápis "editar" (#btn-editar) no lugar do "registrar"
+    const lapisEditar = linha.tr.querySelector("#btn-editar, button[title=editar], button[title=Editar]");
+    const lancadaSit = /lancad/.test(linha.situacao) && !/pendente|nao lanc/.test(linha.situacao);
+    const lapis = linha.tr.querySelector("#btn-registrar, button[title=registrar], button[title=Registrar]") ||
+      (lapisEditar && (!lancadaSit || job.editarLancadas) && job.modo !== "comparar" && job.modo !== "montar" ? lapisEditar : null);
     if (job.modo === "montar" && !lapis && !linha.tr.querySelector("#btn-detalhar, button[title=Visualizar]")) {
       // O bimestre tem avaliação mas ainda sem botão: a lista de alunos é a mesma, então lê de outro bimestre
       const outra = q("table#table tbody tr").find((tr) => tr.querySelector("#btn-registrar, #btn-detalhar, button[title=registrar], button[title=Registrar], button[title=Visualizar]"));
@@ -664,12 +675,45 @@
       ? document.querySelector("#btn-salvar-parcialmente") || q("button").find((b) => /salvar parcialmente/.test(norm(b.textContent)))
       : document.querySelector("#btn-save") || q("button").find((b) => /^lancar notas/.test(norm(b.textContent))) ||
         (editando ? q("button").find((b) => visivel(b) && !b.closest("#" + ID_PAINEL) && /^(salvar|atualizar|editar|confirmar)( notas)?$/.test(norm(b.textContent))) : null);
-    if (!botao || botao.disabled) return { erro: `o botão "${job.parcial ? "Salvar Parcialmente" : "Lançar notas"}" está desativado` };
-    botao.click();
+    const desativado = (b) => !b || b.disabled || b.classList.contains("disabled") || b.getAttribute("aria-disabled") === "true";
+    let parcialAuto = false, usar = botao;
+    if (!job.parcial && desativado(botao)) {
+      // 02/12 (professor): "Lançar notas e Gerar Status" desativado = faltam notas lançadas nos bimestres anteriores.
+      // Se a tela tem "Salvar Parcialmente", salva assim e avisa bem visível; se não tem (já salvo antes), não dá para salvar.
+      const parcialBtn = document.querySelector("#btn-salvar-parcialmente") || q("button").find((b) => /salvar parcialmente/.test(norm(b.textContent)));
+      if (desativado(parcialBtn)) return { bloqueado: true, erro: "NADA foi salvo: o SIAGE só deixa lançar depois que as notas dos bimestres anteriores forem lançadas (e esta tela não tem \"Salvar Parcialmente\")" };
+      usar = parcialBtn; parcialAuto = true;
+    }
+    if (desativado(usar)) return { erro: `o botão "${job.parcial ? "Salvar Parcialmente" : "Lançar notas"}" está desativado` };
+    usar.click();
     await esperar(800);
-    const c = await confirmarEnvio(await lerSenha(), job.parcial);
-    if (c.ok) return { ok: true, editado: editando, digitadas: r.digitadas, pulados, corrigidos: r.corrigidos, semNota: r.semNota };
+    const c = await confirmarEnvio(await lerSenha(), job.parcial || parcialAuto);
+    if (c.ok) return { ok: true, parcialAuto, editado: editando, digitadas: r.digitadas, pulados, corrigidos: r.corrigidos, semNota: r.semNota };
     return { erro: c.msg, travou: c.travou, parar: c.parar };
+  }
+
+  // ---------- 02/12: aviso grande quando o SIAGE não deixou lançar (bimestres anteriores sem notas lançadas) ----------
+  function avisoBimestresAnteriores(job) {
+    const parciais = job.grupos.filter((g) => g.estado === "ok" && g.parcialAuto);
+    const nada = job.grupos.filter((g) => g.estado === "erro" && g.bloqueado);
+    if (!parciais.length && !nada.length || document.getElementById("siage-notas-aviso-parcial")) return;
+    const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const lista = (gs, cor, fundo, borda) => `<div style="background:${fundo};border:1px solid ${borda};border-radius:8px;padding:8px 12px;margin:10px 0;font-size:15px;font-weight:700;color:${cor}">` +
+      gs.map((g) => `• ${esc(g.turma)} · ${esc(g.componente)} · ${g.bimestre}º bimestre`).join("<br>") + "</div>";
+    const vermelho = !!nada.length;
+    const cor = vermelho ? "#b91c1c" : "#c2410c", forte = vermelho ? "#dc2626" : "#ea580c";
+    const fundo = document.createElement("div");
+    fundo.id = "siage-notas-aviso-parcial";
+    fundo.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font:15px system-ui,sans-serif;color:#1f2937";
+    fundo.innerHTML = `<div style="width:min(540px,92vw);max-height:90vh;overflow:auto;background:#fff;border-radius:14px;border-top:10px solid ${forte};box-shadow:0 20px 50px rgba(0,0,0,.4);padding:22px 26px">
+      <div style="font-size:42px;text-align:center">⚠️</div>
+      <div style="font-size:21px;font-weight:800;color:${cor};text-align:center;margin:4px 0 12px">${vermelho ? "Atenção: notas NÃO salvas" : "Atenção: notas só salvas parcialmente"}</div>
+      ${nada.length ? `<div style="line-height:1.45"><b style="color:#b91c1c">Nada foi salvo</b> nestas turmas:</div>${lista(nada, "#991b1b", "#fef2f2", "#fca5a5")}` : ""}
+      ${parciais.length ? `<div style="line-height:1.45">As notas destas turmas foram <b>só salvas parcialmente</b>. Elas <b style="color:#c2410c">NÃO foram lançadas</b>:</div>${lista(parciais, "#9a3412", "#fff7ed", "#fdba74")}` : ""}
+      <div style="line-height:1.45">O SIAGE só deixa lançar depois que as notas dos <b>bimestres anteriores</b> forem lançadas.<br><br><b>O que fazer:</b> lance as notas dos bimestres anteriores e depois lance <b>de novo</b> o bimestre destas turmas.</div>
+      <div style="text-align:center;margin-top:16px"><button type="button" style="font-size:16px;font-weight:700;background:${forte};color:#fff;border:0;border-radius:999px;padding:10px 36px;cursor:pointer">Entendi</button></div></div>`;
+    fundo.querySelector("button").onclick = () => fundo.remove();
+    document.body.appendChild(fundo);
   }
 
   // ---------- Laço principal ----------
@@ -823,11 +867,12 @@
           await lembrar(g);
         } else if (r.ok) {
           g.estado = "ok";
+          g.parcialAuto = !!r.parcialAuto;
           g.rel = { digitadas: r.digitadas, semNota: r.semNota || [], erros: (r.pulados || []).map((n) => ({ aluno: n, problema: "não está na turma no SIAGE: nota não lançada" })) };
-          g.msg = `${r.digitadas} nota(s) ${r.json ? "lançadas pelo JSON" : r.editado ? "corrigidas (turma já lançada, pelo modo editar)" : job.parcial ? "salvas parcialmente" : "lançadas"}` + (r.pulados && r.pulados.length ? `. Não estão no SIAGE e ficaram de fora: ${r.pulados.join(", ")}` : "") +
+          g.msg = `${r.digitadas} nota(s) ${r.json ? "lançadas pelo JSON" : r.parcialAuto ? "só salvas parcialmente, NÃO lançadas: o SIAGE só libera o lançamento depois dos bimestres anteriores" : r.editado ? "corrigidas (turma já lançada, pelo modo editar)" : job.parcial ? "salvas parcialmente" : "lançadas"}` + (r.pulados && r.pulados.length ? `. Não estão no SIAGE e ficaram de fora: ${r.pulados.join(", ")}` : "") +
             (r.corrigidos && r.corrigidos.length ? `. Lançadas pelo nome do SIAGE: ${r.corrigidos.join("; ")}` : "");
           job.travamentos = 0;
-          if (!job.parcial) await lembrar(g); // salvar parcialmente não conta como lançada
+          if (!job.parcial && !r.parcialAuto) await lembrar(g); // salvar parcialmente não conta como lançada
         } else if (r.travou) {
           // Faz o que o professor faria: recarrega e repete a turma (sem limite; o professor pode clicar em Parar)
           job.travamentos = (job.travamentos || 0) + 1;
@@ -848,6 +893,7 @@
           return;
         } else {
           g.estado = "erro";
+          g.bloqueado = !!r.bloqueado;
           g.msg = r.erro;
           g.rel = { digitadas: 0, semNota: [], erros: r.detalhes && r.detalhes.length ? r.detalhes : [{ aluno: "(turma inteira)", problema: r.erro }] };
           if (r.parar) { g.estado = "pendente"; job.status = "parado"; }
@@ -863,6 +909,7 @@
       if (job && trabalhou) {
         desenharPainel(job, job.status === "concluido" ? (job.modo === "montar" ? "Pronto! Abra o popup da extensão e clique em \"Baixar planilha montada\"." : job.modo === "comparar" ? "Comparação pronta. O relatório em planilha pode ser baixado no popup da extensão." : "Todas as turmas foram processadas. Confira no SIAGE.") : "");
         if (job.status !== "rodando") { try { await chrome.storage.session.remove("senha"); } catch (e) {} }
+        if (job.status === "concluido") avisoBimestresAnteriores(job);
       }
     } finally {
       trabalhando = false;

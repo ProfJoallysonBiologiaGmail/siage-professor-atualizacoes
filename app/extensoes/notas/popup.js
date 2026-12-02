@@ -161,6 +161,7 @@ async function mostrarTrabalho() {
   else if (erros) { texto = `✖ ${erros} turma${erros === 1 ? "" : "s"} não ${montar || comparar ? "lida" : "lançada"}${erros === 1 ? "" : "s"}`; acao = "tentar"; }
   else if (montar) texto = `✔ Planilha montada com ${ok} turma${ok === 1 ? "" : "s"}`;
   else if (comparar) texto = `✔ Alunos comparados em ${ok} turma${ok === 1 ? "" : "s"}`;
+  else if (ativos.some((g) => g.estado === "ok" && g.parcialAuto)) texto = `⚠ ${ativos.filter((g) => g.estado === "ok" && g.parcialAuto).length} turma(s) só salva(s) parcialmente: lance os bimestres anteriores e depois lance de novo`;
   else texto = `✔ ${[...new Set(job.grupos.map((g) => g.bimestre))].sort().join("º, ") || bim}º bimestre lançado em ${ok} turma${ok === 1 ? "" : "s"}`;
   if (job.erroListagem && !n) { texto = "✖ " + job.erroListagem; acao = ""; }
   $("trabalhoTexto").textContent = texto;

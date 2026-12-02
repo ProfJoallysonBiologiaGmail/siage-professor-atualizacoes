@@ -86,6 +86,7 @@
       ["Notas lançadas no SIAGE:", totalNotas, E.numeroVerde],
       ["Turmas com notas registradas:", `${lancadas.length} de ${grupos.length}`, E.numeroVerde],
       ["Turmas com erro (nada salvo):", comErro.length, comErro.length ? E.numeroVermelho : E.numero],
+      ...(grupos.some((g) => g.estado === "ok" && g.parcialAuto) ? [["Turmas só salvas parcialmente (lançar de novo depois dos bimestres anteriores):", grupos.filter((g) => g.estado === "ok" && g.parcialAuto).length, E.numeroVermelho]] : []),
       ["Alunos com erro no preenchimento:", erros.length, erros.length ? E.numeroVermelho : E.numero],
       ["Alunos sem nota digitada:", totalSemNota, E.numero],
     ];
@@ -97,7 +98,7 @@
     add([{ v: "Turmas", s: E.secao }]);
     add(["Turma", "Componente", "Situação", "Notas lançadas", "Observação"].map((v) => ({ v, s: E.cab })), 20);
     for (const g of grupos) {
-      const situacao = g.estado === "ok" ? (g.rel ? "Lançada" : "Já estava lançada") : g.estado === "erro" ? "Erro" : "Não processada";
+      const situacao = g.estado === "ok" && g.parcialAuto ? "SÓ SALVA PARCIALMENTE (não lançada)" : g.estado === "erro" && g.bloqueado ? "NADA SALVO (bimestres anteriores)" : g.estado === "ok" ? (g.rel ? "Lançada" : "Já estava lançada") : g.estado === "erro" ? "Erro" : "Não processada";
       const obs = g.estado === "ok" && g.rel ? [g.rel.erros.length ? `${g.rel.erros.length} aluno(s) com erro` : "", g.rel.semNota.length ? `${g.rel.semNota.length} sem nota` : ""].filter(Boolean).join(" · ") : g.estado === "erro" ? (g.msg || "") : "";
       add([
         { v: g.turma, s: E.cel }, { v: g.componente, s: E.cel },
