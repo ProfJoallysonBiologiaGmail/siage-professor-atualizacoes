@@ -1,13 +1,13 @@
 {
-  "pacote": 11,
+  "pacote": 12,
   "appMinimo": "3.0.0",
   "versoes": {
     "notas": "2.0.8",
-    "presenca": "6.2.2",
+    "presenca": "6.3.0",
     "registro": "1.6.1"
   },
-  "criado": "2026-12-09T13:34:46.103Z",
-  "arquivo": "pacote-11.json.gz",
-  "sha256": "66366e0faad3a015e716924aedde2b1d57abf400bd984f54c60a444741a88298",
-  "assinatura": "CiXzR2zU/J5iUnoQvuBGRZTh4626o6liWpK2h1r8aJAC4ZnGy9Uckm7slGllhdGy34O6SnBLlvuFivC9jsd0BA=="
+  "criado": "2026-12-10T13:03:09.447Z",
+  "arquivo": "pacote-12.json.gz",
+  "sha256": "b04f57e394bf02cd7fd40989e8b7127cddfc1a1af8043d2a16892ad07ff6bebb",
+  "assinatura": "rY8UEpZGaQOojSdgx6rwEp876nGFeG35bq00/yuBCfR+nxLD75RhVL6wznyzvivP6fupd4Ao/UJgd3t3sFOLAA=="
 }
