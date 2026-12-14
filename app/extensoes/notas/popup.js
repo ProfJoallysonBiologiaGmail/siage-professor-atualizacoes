@@ -15,12 +15,15 @@ function atualizarPrevia() {
   const el = $("previa");
   el.innerHTML = "";
   if (grupos.length) {
-    const alunos = grupos.reduce((n, g) => n + g.alunos.length, 0);
-    const notas = grupos.reduce((n, g) => n + g.alunos.reduce((m, a) => m + Object.keys(a.notas).length, 0), 0);
-    const usados = CAMPOS.filter((c) => grupos.some((g) => g.alunos.some((a) => c.fc in a.notas))).map((c) => c.rotulo);
+    const P = window.Planilha;
+    const alunos = grupos.reduce((n, g) => n + g.alunos.filter((a) => P.contarNotas(a)).length, 0);
+    const notas = grupos.reduce((n, g) => n + g.alunos.reduce((m, a) => m + P.contarNotas(a), 0), 0);
+    const apagar = grupos.filter((g) => g.alunos.some((a) => P.contarNotas(a))).reduce((n, g) => n + g.alunos.reduce((m, a) => m + P.contarApagar(a), 0), 0);
+    const usados = CAMPOS.filter((c) => grupos.some((g) => g.alunos.some((a) => a.notas[c.fc] !== undefined && a.notas[c.fc] !== null))).map((c) => c.rotulo);
     const bims = [...new Set(grupos.map((g) => g.bimestre + "º"))].join(", ");
-    el.append(`Bimestre (lido da planilha): ${bims}\n${notas} nota(s) de ${alunos} aluno(s) em ${grupos.length} turma(s):\n` +
-      grupos.map((g) => `• ${g.turma} · ${g.componente} · ${g.bimestre}º Bim: ${g.todos.length} aluno(s), ${g.alunos.length} com nota`).join("\n") +
+    el.append(`Bimestre (lido da planilha): ${bims}\n${notas} nota(s) de ${alunos} aluno(s) em ${grupos.length} turma(s)` +
+      (apagar ? `\n${apagar} campo(s) em branco na planilha: ficarão em branco no SIAGE (a nota que estiver lá será apagada)` : "") + `:\n` +
+      grupos.map((g) => `• ${g.turma} · ${g.componente} · ${g.bimestre}º Bim: ${g.todos.length} aluno(s), ${g.alunos.filter((a) => P.contarNotas(a)).length} com nota`).join("\n") +
       `\nCampos: ${usados.join(", ")}`);
   }
   // Planilha de outro modelo: não lança notas, mas serve de referência para montar a planilha padrão
@@ -49,6 +52,12 @@ function abasDaPlanilha(nome, buf) {
       wb = XLSX.read(texto.replace(/^\uFEFF/, ""), { type: "string", raw: true });
     } else {
       wb = window.Planilha.resolverReferencias(XLSX.read(buf, { type: "array" }));
+      // Fórmula salva sem valor: marca a célula para não ser lida como "em branco" (que apagaria a nota no SIAGE)
+      const semValor = window.Formato ? window.Formato.formulasSemValor(new Uint8Array(buf)) : {};
+      for (const [aba, refs] of Object.entries(semValor)) {
+        const ws = wb.Sheets[aba];
+        if (ws) refs.forEach((r) => { if (!ws[r] || ws[r].v === undefined || ws[r].v === "") ws[r] = { t: "s", v: window.Planilha.SEM_VALOR }; });
+      }
     }
     // Uma lista de linhas por aba (pode haver uma aba por turma)
     return window.Planilha.completarBimestre(wb.SheetNames.map((n) => ({ nome: n, linhas: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }) })));
@@ -209,7 +218,8 @@ $("limpar").addEventListener("click", async () => {
 async function comecar(modo, extra = {}) {
   let { grupos, erros } = atualizarPrevia();
   if (erros.length) return mostrar(atualizarPrevia().ref ? "Esta planilha é de outro modelo: use Montar planilha para criar a planilha padrão com as turmas dela." : "Corrija os problemas marcados em vermelho.", "erro");
-  if (modo === "lancar") grupos = grupos.filter((g) => g.alunos.length); // turma sem nenhuma nota: nada a lançar
+  // Turma sem nenhuma nota na planilha: nada a lançar (e nada é apagado nela, por segurança)
+  if (modo === "lancar") grupos = grupos.filter((g) => g.alunos.some((a) => window.Planilha.contarNotas(a)));
   if (!grupos.length) return mostrar(linhasDoArquivo ? "A planilha não tem nenhuma nota preenchida." : "Escolha a planilha de notas.", "erro");
   const aba = await abaDoSiage();
   if (!aba) return mostrar("Abra o SIAGE (professor.see.pb.gov.br) nesta aba e tente de novo.", "erro");

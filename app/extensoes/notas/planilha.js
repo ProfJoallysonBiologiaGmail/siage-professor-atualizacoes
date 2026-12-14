@@ -37,6 +37,10 @@
     return col;
   }
 
+  const SEM_VALOR = "\u0000formula-sem-valor";
+  // Notas de verdade (sem contar os campos em branco, que só apagam)
+  const contarNotas = (a) => Object.values((a && a.notas) || {}).filter((v) => v !== null).length;
+  const contarApagar = (a) => Object.values((a && a.notas) || {}).filter((v) => v === null).length;
   // "7,5" / "7.5" / 7.5 -> 7.5 ; vazio -> null ; inválido -> NaN
   function lerNota(v) {
     const s = String(v ?? "").trim().replace(",", ".");
@@ -97,12 +101,14 @@
       g.todos.push(nome); // lista completa, para comparar com o SIAGE
       const notas = {};
       for (const [fc, ci] of Object.entries(col.notas)) {
+        if (l[ci] === SEM_VALOR) continue; // fórmula sem valor calculado: não sabemos a nota, não mexe no SIAGE
         const n = lerNota(l[ci]);
-        if (n === null) continue;
+        // 09/12 (professor): célula em branco = campo em branco no SIAGE (apaga a nota que estiver lá)
+        if (n === null) { notas[fc] = null; continue; }
         if (isNaN(n)) { erros.push(`Linha ${i + 1} (${nome}): nota "${l[ci]}" inválida (use de 0 a 10)`); continue; }
         notas[fc] = n;
       }
-      if (!Object.keys(notas).length) continue; // aluno sem nenhuma nota: não mexe
+      if (!Object.keys(notas).length) continue;
       g.alunos.push({ nome, notas });
     }
     return { grupos: [...grupos.values()], erros };
@@ -306,6 +312,6 @@
     if (base !== null) for (const a of abas) { const c = celula(a.linhas); if (c && !String(c.l[c.i] ?? "").trim()) c.l[c.i] = base; }
     return abas;
   }
-  raiz.Planilha = { completarBimestre, CAMPOS, montarGrupos, montarDeAbas, lerNota, norm, compararAlunos, atualizarAba, caixaAlta, resolverReferencias, referenciaDeAbas, combinaReferencia };
+  raiz.Planilha = { SEM_VALOR, contarNotas, contarApagar, completarBimestre, CAMPOS, montarGrupos, montarDeAbas, lerNota, norm, compararAlunos, atualizarAba, caixaAlta, resolverReferencias, referenciaDeAbas, combinaReferencia };
   if (typeof module !== "undefined") module.exports = raiz.Planilha;
 })(typeof window !== "undefined" ? window : globalThis);

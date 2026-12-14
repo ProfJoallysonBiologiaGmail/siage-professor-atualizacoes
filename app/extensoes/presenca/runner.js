@@ -1001,9 +1001,182 @@
     }
   }
 
+  // ---------- 6.3.0: Mudar a frequência de um aluno em aulas já lançadas (só no aplicativo, pelo JSON) ----------
+  // Como a página do SIAGE faz ao clicar em "Atualizar": GET DiarioClasseFrequencia/<id> → validar-senha →
+  // PUT DiarioClasseFrequencia com a aula inteira (todos os alunos), mudando só o aluno escolhido.
+  // 6.3.1: o SIAGE às vezes demora ou a rede cai; tenta de novo até 3 vezes
+  async function getInsistente(c) {
+    for (let i = 0; i < 3; i++) {
+      const r = await pedirApi(c);
+      if (r.s === 200) return r.b;
+      if (r.s && r.s < 500 && r.s !== 429) return null;
+      await esperar(1000 * (i + 1));
+    }
+    return null;
+  }
+  const marcarAndamento = (o) => chrome.storage.local.set({ mfAndamento: { ...o, em: Date.now() } }).catch(() => {});
+  async function carregarTurmasApi() {
+    if (turmasApi) return turmasApi;
+    if (!(apiId || (await identificacaoApi()))) return null;
+    await idsDoGrupo({ turma: "0ª série z", componente: "" }); // só para carregar a lista
+    return turmasApi;
+  }
+  const dataIso = (v) => {
+    const s = String(v || "");
+    let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+    m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
+  };
+  const numTempo = (t) => { const m = String(t == null ? "" : typeof t === "object" ? t.nome || t.descricao || t.tempo || "" : t).match(/(\d+)/); return m ? Number(m[1]) : null; };
+  const corpoDe = (b) => (b && b.data && typeof b.data === "object" && !Array.isArray(b.data) ? b.data : b);
+  // Lista de presenças de uma aula: [{ aluno, tempo, presenca }] (aceita aluno→frequencias[] ou uma linha por aluno·tempo)
+  function presencasDe(d) {
+    const fila = [d];
+    for (let n = 0; fila.length && n < 300; n++) {
+      const o = fila.shift();
+      if (Array.isArray(o) && o.length && o[0] && typeof o[0] === "object" && "formacaoTurmaAlunoId" in o[0]) {
+        const l = [];
+        for (const it of o) {
+          const subs = Array.isArray(it.frequencias) && it.frequencias.length ? it.frequencias : Array.isArray(it.tempos) && it.tempos.length && typeof it.tempos[0] === "object" ? it.tempos : [it];
+          for (const f of subs) {
+            const p = "presenca" in f ? f.presenca : "presente" in f ? f.presente : undefined;
+            const t = numTempo(f.tempo);
+            if (typeof p !== "boolean" || !t) return null;
+            l.push({ aluno: it.formacaoTurmaAlunoId, tempo: t, presenca: p });
+          }
+        }
+        return l.length ? l : null;
+      }
+      if (Array.isArray(o)) o.forEach((x) => x && typeof x === "object" && fila.push(x));
+      else if (o && typeof o === "object") Object.values(o).forEach((v) => v && typeof v === "object" && fila.push(v));
+    }
+    return null;
+  }
+  async function mfAulas(ids, de, ate) {
+    const q = `DiarioClasseFrequencia/listagem-frequencia?formacaoTurmaId=${ids.tId}&anoLetivoId=${apiId.ano}&componenteCurricularId=${ids.cId}`;
+    await marcarAndamento({ fase: "lista", feitas: 0, total: 0 });
+    const b = await getInsistente(q);
+    if (!b) return { erro: "não consegui ler as aulas lançadas no SIAGE" };
+    let itens = listaJson(b);
+    const d = corpoDe(b);
+    const paginas = Math.min(Number((d && (d.totalPages || d.pageCount)) || 1), 40);
+    // 6.3.1: as outras páginas em paralelo (de 5 em 5)
+    const resto = Array.from({ length: Math.max(0, paginas - 1) }, (_, i) => i + 2);
+    let lidasP = 1;
+    for (let i = 0; i < resto.length; i += 5) {
+      const ps = await Promise.all(resto.slice(i, i + 5).map(async (p) => { const o = await getInsistente(q + "&page=" + p); lidasP++; await marcarAndamento({ fase: "lista", feitas: lidasP, total: paginas }); return o; }));
+      if (ps.some((o) => !o)) return { erro: "não consegui ler todas as páginas de aulas" };
+      ps.forEach((o) => { itens = itens.concat(listaJson(o)); });
+    }
+    const aulas = [], vistos = new Set();
+    for (const it of itens) {
+      const id = it.id || it.diarioClasseFrequenciaId || it.frequenciaId;
+      const data = dataIso(it.data || it.dataAula);
+      if (!id || !data || vistos.has(id)) continue;
+      vistos.add(id);
+      if (data < de || data > ate) continue;
+      const tl = Array.isArray(it.tempo) ? it.tempo : Array.isArray(it.tempos) ? it.tempos : it.tempo != null ? [it.tempo] : [];
+      aulas.push({ id, data, tempos: tl.map(numTempo).filter(Boolean) });
+    }
+    if (itens.length && !vistos.size) return { erro: "formato da lista de aulas desconhecido", formato: formato(b).slice(0, 400) };
+    return { aulas: aulas.sort((x, y) => (x.data + x.tempos.join()).localeCompare(y.data + y.tempos.join())) };
+  }
+  async function mfLerAula(aulaId) {
+    const b = await getInsistente(`DiarioClasseFrequencia/${aulaId}`);
+    if (!b) return { erro: "não consegui abrir a aula no SIAGE" };
+    const d = corpoDe(b);
+    const pres = presencasDe(d);
+    if (!pres) return { erro: "formato da aula desconhecido", formato: formato(b).slice(0, 500) };
+    return { d, pres };
+  }
+  // Situação do aluno em cada aula: [{ id, data, tempos:[{ t, presenca }] }]
+  async function mfSituacao(ids, alunoId, de, ate) {
+    const r = await mfAulas(ids, de, ate);
+    if (r.erro) return r;
+    const lista = [];
+    let feitas = 0;
+    await marcarAndamento({ fase: "aulas", feitas: 0, total: r.aulas.length });
+    for (let i = 0; i < r.aulas.length; i += 8) {
+      const lidas = await Promise.all(r.aulas.slice(i, i + 8).map(async (a) => { const l = await mfLerAula(a.id); feitas++; await marcarAndamento({ fase: "aulas", feitas, total: r.aulas.length }); return l; }));
+      for (let k = 0; k < lidas.length; k++) {
+        const a = r.aulas[i + k], l = lidas[k];
+        if (l.erro) return { erro: `${dataBR(a.data)}: ${l.erro}`, formato: l.formato };
+        const meus = l.pres.filter((p) => p.aluno === alunoId);
+        if (!meus.length) continue; // aluno não estava na turma nesse dia
+        lista.push({ id: a.id, data: a.data, tempos: meus.map((p) => ({ t: p.tempo, presenca: p.presenca })).sort((x, y) => x.t - y.t) });
+      }
+    }
+    return { aulas: lista };
+  }
+  // Muda o aluno numa aula: novo = { tempo: true/false }. Confere depois lendo de volta.
+  async function mfGravar(ids, aulaId, alunoId, novo) {
+    const l = await mfLerAula(aulaId);
+    if (l.erro) return { ok: false, msg: l.erro };
+    const { d, pres } = l;
+    if (!pres.some((p) => p.aluno === alunoId)) return { ok: false, msg: "o aluno não está nessa aula" };
+    const tempos = [...new Set(pres.map((p) => p.tempo))].sort((x, y) => x - y);
+    let periodo = typeof d.periodo === "string" && /^PERIODO_\d$/.test(d.periodo) ? d.periodo : null;
+    const data = dataIso(d.dataAula || d.data);
+    if (!data) return { ok: false, msg: "a aula veio sem data" };
+    if (!periodo && turmasApi && turmasApi.escolaId) {
+      const p = await getApi(`DiarioClasseFrequencia/get-nome-periodo?anoLetivoId=${apiId.ano}&escolaId=${turmasApi.escolaId}&data=${encodeURIComponent(data + "T00:00:00")}`);
+      const s = JSON.stringify(p || "").match(/PERIODO_\d/); if (s) periodo = s[0];
+    }
+    if (!periodo) return { ok: false, msg: "não descobri o período (bimestre) da aula" };
+    const senha = await lerSenha();
+    if (!senha) return { ok: false, msg: "o SIAGE pediu a senha", parar: true };
+    const v = await pedirApi("usuario/validar-senha", "POST", { password: senha });
+    if (v.s !== 200) return { ok: false, msg: `senha não confirmada (${v.s}) ${textoDoSiage(v.b)}`, parar: true };
+    const alunos = pres.map((p) => ({ formacaoTurmaAlunoId: p.aluno, tempo: `TEMPO_${p.tempo}`,
+      presenca: p.aluno === alunoId && typeof novo[p.tempo] === "boolean" ? novo[p.tempo] : p.presenca }));
+    const corpo = {
+      id: aulaId, formacaoTurmaId: d.formacaoTurmaId || ids.tId, matriculaId: d.matriculaId || apiId.matricula,
+      componenteCurricularId: d.componenteCurricularId || ids.cId, anoLetivoId: d.anoLetivoId || apiId.ano,
+      matrizCurricularBnccComponenteId: d.matrizCurricularBnccComponenteId !== undefined ? d.matrizCurricularBnccComponenteId : ids.bncc,
+      matrizItinerarioComponenteId: d.matrizItinerarioComponenteId !== undefined ? d.matrizItinerarioComponenteId : ids.itin,
+      dataAula: `${data}T00:00:00`, periodo, tempo: tempos.map((t) => `TEMPO_${t}`), alunos,
+    };
+    const r = await pedirApi("DiarioClasseFrequencia", "PUT", corpo);
+    if (!(r.s === 200 || r.s === 201 || r.s === 204)) return { ok: false, msg: `o SIAGE recusou (${r.s}) ${textoDoSiage(r.b)}` };
+    const c = await mfLerAula(aulaId);
+    if (c.erro) return { ok: true, msg: "gravada (não consegui conferir)" };
+    const errado = c.pres.filter((p) => {
+      const antes = pres.find((x) => x.aluno === p.aluno && x.tempo === p.tempo);
+      const esperado = p.aluno === alunoId && typeof novo[p.tempo] === "boolean" ? novo[p.tempo] : antes ? antes.presenca : p.presenca;
+      return p.presenca !== esperado;
+    });
+    return errado.length ? { ok: false, msg: "o SIAGE salvou, mas a conferência não bateu" } : { ok: true, msg: "gravada e conferida" };
+  }
+  async function mudarFrequencia(msg) {
+    if (!temJson()) return { erro: "Esta opção funciona só dentro do aplicativo SIAGE Professor." };
+    if (!(apiId || (await identificacaoApi()))) return { erro: "Não consegui falar com o SIAGE. Entre no SIAGE e tente de novo." };
+    const job = await lerJob();
+    if (job && job.status === "rodando" && msg.tipo === "mf-gravar") return { erro: "Há um registro de frequência em andamento. Espere terminar." };
+    if (msg.tipo === "mf-turmas") {
+      const t = await carregarTurmasApi();
+      if (!t) return { erro: "Não consegui ler suas turmas no SIAGE." };
+      const vistos = new Set();
+      const lista = t.itens.filter((it) => it.formacaoTurmaId && it.componenteCurricularLocalId).map((it) => ({
+        turma: String(it.nomeTurma || it.turma || "").trim(), componente: String(nomeDe(it.componenteCurricular)).trim(),
+        ids: { tId: it.formacaoTurmaId, cId: it.componenteCurricularLocalId, bncc: it.curriculoMatrizCurricularBnccComponenteCurricularId || null, itin: it.curriculoMatrizItinerarioComponenteCurricularId || null },
+      })).filter((x) => { const k = x.ids.tId + "|" + x.ids.cId; if (vistos.has(k)) return false; vistos.add(k); return true; });
+      return { turmas: lista.sort((a, b) => (a.turma + a.componente).localeCompare(b.turma + b.componente, "pt")) };
+    }
+    if (msg.tipo === "mf-alunos") {
+      const l = await alunosPeloJson(msg.ids, msg.data);
+      return l ? { alunos: l.sort((a, b) => a.nome.localeCompare(b.nome, "pt")) } : { erro: "Não consegui ler os alunos dessa turma." };
+    }
+    if (msg.tipo === "mf-situacao") return mfSituacao(msg.ids, msg.aluno, msg.de, msg.ate);
+    if (msg.tipo === "mf-gravar") return mfGravar(msg.ids, msg.aula, msg.aluno, msg.novo);
+    return { erro: "pedido desconhecido" };
+  }
+
   chrome.runtime.onMessage.addListener((msg, _s, responder) => {
     if (msg && msg.tipo === "ping") responder({ ok: true });
     if (msg && msg.tipo === "iniciar") { trabalhar(); responder({ ok: true }); }
+    if (msg && /^mf-/.test(msg.tipo || "")) {
+      mudarFrequencia(msg).catch((e) => ({ erro: "Erro: " + (e && e.message) })).then(responder);
+      return true;
+    }
   });
   // Retoma sozinho depois de uma navegação/recarga
   setTimeout(trabalhar, 1500);

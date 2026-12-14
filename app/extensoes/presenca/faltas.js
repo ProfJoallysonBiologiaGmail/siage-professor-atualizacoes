@@ -84,11 +84,18 @@ function mostrarCaixa(job) {
   desenharLista();
 }
 
+// 6.2.2: o professor digita qualquer parte do nome (sem ligar para acento ou maiúscula) e a lista mostra só quem combina
+const semAcento = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 function encherAlunos() {
   const g = jobF && jobF.grupos[+$("fTurma").value];
   const sel = $("fAluno"), antes = sel.value;
+  const busca = semAcento($("fBusca").value).trim().split(/\s+/).filter(Boolean);
   sel.innerHTML = "";
-  ((g && g.alunos) || []).forEach((nome) => { const o = document.createElement("option"); o.value = o.textContent = nome; sel.append(o); });
+  const todos = (g && g.alunos) || [];
+  todos.filter((nome) => busca.every((p) => semAcento(nome).includes(p)))
+    .forEach((nome) => { const o = document.createElement("option"); o.value = o.textContent = nome; sel.append(o); });
+  $("fNada").hidden = !(todos.length && busca.length && !sel.options.length);
   if ([...sel.options].some((o) => o.value === antes)) sel.value = antes;
   calcular();
 }
@@ -110,11 +117,19 @@ function calcular() {
 function desenharLista() {
   const plano = (jobF && jobF.planoFaltas) || [];
   $("fLista").innerHTML = "";
+  if (plano.length) {
+    const t = document.createElement("div");
+    t.className = "tit";
+    t.textContent = `Alunos que vão receber faltas (${plano.length})`;
+    $("fLista").append(t);
+  }
   plano.forEach((x, k) => {
     const d = document.createElement("div");
     const g = jobF.grupos[x.gi];
-    d.innerHTML = `<span></span><a href="#">✖ tirar</a>`;
-    d.firstChild.textContent = `${x.nome} · ${curtaTurma(g.turma)} · ${x.pct}%`;
+    d.className = "cx";
+    d.innerHTML = `<div class="nm"></div><div class="inf"></div><a href="#">✖ tirar</a>`;
+    d.querySelector(".nm").textContent = x.nome;
+    d.querySelector(".inf").textContent = `${curtaTurma(g.turma)} · frequência ${String(x.pct).replace(".", ",")}%`;
     d.lastChild.onclick = async (ev) => { ev.preventDefault(); jobF.planoFaltas.splice(k, 1); await salvarPlano(); desenharLista(); };
     $("fLista").append(d);
   });
@@ -128,7 +143,15 @@ async function salvarPlano() {
   await chrome.storage.local.set({ job });
 }
 
-$("fTurma").addEventListener("change", encherAlunos);
+let avisoOk = null;
+function avisarAdicionado() {
+  $("fOk").hidden = false;
+  clearTimeout(avisoOk);
+  avisoOk = setTimeout(() => { $("fOk").hidden = true; }, 4000);
+}
+
+$("fTurma").addEventListener("change", () => { $("fBusca").value = ""; encherAlunos(); });
+$("fBusca").addEventListener("input", encherAlunos);
 $("fPct").addEventListener("input", calcular);
 $("fAdd").addEventListener("click", async () => {
   const gi = +$("fTurma").value, nome = $("fAluno").value;
@@ -141,12 +164,15 @@ $("fAdd").addEventListener("click", async () => {
   desenharLista();
   mostrar("");
   camposAluno(false);
+  avisarAdicionado();
 });
 $("fOutro").addEventListener("click", () => {
   $("fPct").value = "";
-  calcular();
+  $("fBusca").value = "";
+  $("fOk").hidden = true;
+  encherAlunos();
   camposAluno(true);
-  $("fAluno").focus();
+  $("fBusca").focus();
 });
 
 // Botão lilás: lê turmas, últimas aulas e alunos, sem registrar

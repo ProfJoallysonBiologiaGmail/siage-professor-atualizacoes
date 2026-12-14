@@ -73,8 +73,16 @@
   #fCalc:empty { display: none; }
   #fCalc b.r { color: #b91c1c; } #fCalc b.g { color: #15803d; }
   .dias { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; } .dias span { background: #fee2e2; color: #991b1b; border-radius: 10px; padding: 1px 8px; font-size: 11.5px; }
-  #fLista div { display: flex; justify-content: space-between; gap: 6px; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 5px 8px; margin-top: 4px; font-size: 12.5px; }
-  #fLista a { color: #b91c1c; text-decoration: none; white-space: nowrap; }
+  /* 6.2.2 (professor 02/12): cada aluno adicionado numa caixa vermelha + aviso verde que some em 4 s; busca no campo do aluno */
+  #fLista .tit { font-weight: 700; font-size: 12.5px; color: #4c1d95; margin: 10px 0 2px; }
+  #fLista .cx { position: relative; background: #fef2f2; border: 2px solid #dc2626; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+  #fLista .cx .nm { font-weight: 800; font-size: 14.5px; color: #991b1b; padding-right: 56px; }
+  #fLista .cx .inf { font-size: 12px; color: #7f1d1d; margin-top: 2px; }
+  #fLista a { position: absolute; right: 8px; top: 8px; color: #b91c1c; text-decoration: none; white-space: nowrap; font-size: 12px; }
+  #fOk { margin-top: 10px; background: #15803d; color: #fff; font-weight: 700; border-radius: 8px; padding: 9px 10px; text-align: center; font-size: 13.5px; }
+  #fOk[hidden] { display: none; }
+  #fBusca { margin-bottom: 4px; }
+  #fNada { font-size: 12px; color: #b91c1c; margin-top: 3px; } #fNada[hidden] { display: none; }
   button.fAdd { width: 100%; margin-top: 10px; padding: 8px; border: 1px solid #8b5cf6; border-radius: 8px; background: #fff; color: #6d28d9; font-weight: 700; font-size: 13px; cursor: pointer; }
   button.fIr { width: 100%; margin-top: 10px; padding: 11px; border: 0; border-radius: 10px; background: #6d28d9; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
   button.fIr:disabled { background: #c4b5fd; cursor: default; }
@@ -82,6 +90,34 @@
   #fAguarde .roda { width: 26px; height: 26px; margin: 0 auto 8px; border: 3px solid #ddd6fe; border-top-color: #7c3aed; border-radius: 50%; animation: gira 0.9s linear infinite; }
   @keyframes gira { to { transform: rotate(360deg); } }
   #fAguarde .barra { height: 6px; background: #ede9fe; border-radius: 4px; margin-top: 8px; overflow: hidden; } #fAguarde .barra div { height: 100%; width: 0; background: #8b5cf6; transition: width .4s; }
+  /* 6.3.0: mudar a frequência de um aluno em aulas já lançadas */
+  button.verde2 { width: 100%; padding: 13px 10px; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; background: #0d9488; color: #fff; cursor: pointer; }
+  button.verde2:hover { background: #0f766e; }
+  .caixaM { border: 1px solid #99f6e4; background: #f0fdfa; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 13px; }
+  .caixaM[hidden], .caixaM [hidden] { display: none !important; }
+  .caixaM label { display: block; font-weight: 600; margin: 9px 0 3px; }
+  .caixaM select, .caixaM input[type=search], .caixaM input[type=number], .caixaM input[type=date] { width: 100%; box-sizing: border-box; padding: 6px; border: 1px solid #5eead4; border-radius: 6px; font-size: 13px; background: #fff; }
+  .caixaM .datasM { display: flex; gap: 6px; align-items: center; } .caixaM .datasM span { color: #6b7280; font-size: 12px; }
+  .caixaM .modo, .caixaM .pf { display: flex; gap: 6px; }
+  .caixaM .modo button { flex: 1; padding: 7px 4px; border: 1px solid #5eead4; border-radius: 8px; background: #fff; font-size: 13px; cursor: pointer; color: #134e4a; }
+  .caixaM .modo button.on { background: #0d9488; color: #fff; font-weight: 700; border-color: #0d9488; }
+  .caixaM .pf button { flex: 1; padding: 9px; border-radius: 10px; font-weight: 800; font-size: 14px; border: 2px solid; background: #fff; cursor: pointer; }
+  .caixaM .pf #mPres { border-color: #15803d; color: #15803d; } .caixaM .pf #mPres.on { background: #15803d; color: #fff; }
+  .caixaM .pf #mFalta { border-color: #dc2626; color: #dc2626; } .caixaM .pf #mFalta.on { background: #dc2626; color: #fff; }
+  .caixaM .pct { display: flex; gap: 8px; align-items: center; } .caixaM .pct input { width: 90px; } .caixaM .pct span { color: #4b5563; }
+  button.irM { width: 100%; margin-top: 12px; padding: 11px; border: 0; border-radius: 10px; background: #0f766e; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+  button.irM:disabled { background: #99f6e4; cursor: wait; }
+  #mMsg { font-size: 12.5px; margin: 4px 0; } #mMsg.info { color: #0f766e; } #mMsg.erro { color: #b91c1c; font-weight: 600; }
+  #mNada { font-size: 12px; color: #b91c1c; margin-top: 3px; }
+  #mResumo { background: #fff; border: 1px solid #99f6e4; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 1.55; max-height: 330px; overflow: auto; }
+  #mResumo .al { font-weight: 800; color: #991b1b; font-size: 14.5px; } #mResumo .r { color: #b91c1c; } #mResumo .g { color: #15803d; }
+  table.au { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; } table.au td { padding: 3px 3px; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+  table.au td:first-child { width: 16px; } table.au input { margin: 0; }
+  .b { display: inline-block; border-radius: 9px; padding: 0 7px; font-size: 11px; font-weight: 700; } .b.f { background: #fee2e2; color: #991b1b; } .b.p { background: #dcfce7; color: #166534; } .b.x { background: #f3f4f6; color: #6b7280; }
+  .btnsM { display: flex; gap: 8px; margin-top: 10px; } .btnsM button { flex: 1; padding: 10px; border-radius: 10px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+  #mVoltar, #mNovo { background: #fff; border: 1px solid #9ca3af; color: #374151; } #mConf { background: #dc2626; border: 0; color: #fff; } #mConf:disabled { background: #fca5a5; cursor: default; }
+  #mFim { text-align: center; } #mFim .ck { width: 46px; height: 46px; border-radius: 50%; background: #15803d; color: #fff; font-size: 26px; line-height: 46px; margin: 4px auto 8px; } #mFim .ck.er { background: #ea580c; }
+  #mFimTxt { white-space: pre-line; font-size: 12px; color: #4b5563; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -137,15 +173,41 @@
     <div id="fLido"></div>
     <div id="fCampos">
     <label for="fTurma">Turma</label><select id="fTurma"></select>
-    <label for="fAluno">Aluno</label><select id="fAluno"></select>
+    <label for="fBusca">Aluno</label><input id="fBusca" type="search" placeholder="Digite parte do nome para filtrar" autocomplete="off"><select id="fAluno"></select><div id="fNada" hidden>Nenhum aluno com esse nome nesta turma.</div>
     <label for="fPct">Frequência desejada</label><div class="pct"><input id="fPct" type="number" min="0" max="100" step="1" placeholder="75"><span>%</span></div>
     <div id="fCalc"></div>
     <button type="button" class="fAdd" id="fAdd">+ Adicionar este aluno</button>
     </div>
+    <div id="fOk" hidden>✔ Aluno adicionado à lista!</div>
     <div id="fLista"></div>
     <button type="button" class="fAdd" id="fOutro" hidden>+ Adicionar outro aluno</button>
     <button type="button" class="fIr" id="fIr" disabled>Registrar frequências com estas faltas</button>
     <small style="display:block;text-align:center;margin-top:4px">Os outros alunos ficam presentes.</small>
+  </div>
+  <div class="divisor"><span>ou</span></div>
+  <div class="opcao">
+    <button class="verde2" id="mudar">✎ Mudar frequência de um aluno</button>
+    <small class="c">Troca presença ↔ falta em aulas já lançadas.</small>
+  </div>
+  <div class="caixaM" id="mCaixa" hidden>
+    <div id="mMsg" hidden></div>
+    <div id="mCampos">
+      <label for="mTurma" style="margin-top:0">Turma e disciplina</label><select id="mTurma"></select>
+      <label for="mBusca">Aluno</label><input id="mBusca" type="search" placeholder="Digite parte do nome para filtrar" autocomplete="off"><select id="mAluno"></select><div id="mNada" hidden>Nenhum aluno com esse nome nesta turma.</div>
+      <label>Aulas de</label><div class="datasM"><input type="date" id="mDe"><span>até</span><input type="date" id="mAte"></div>
+      <label>Como mudar</label><div class="modo"><button type="button" id="mModoPct">Pela %</button><button type="button" id="mModoDias">Pelos dias</button></div>
+      <div id="mBlocoPct"><label for="mPct">Frequência desejada</label><div class="pct"><input id="mPct" type="number" min="0" max="100" step="1" placeholder="75"><span>% nas aulas desse período</span></div></div>
+      <div id="mBlocoDias"><label>Mudar para</label><div class="pf"><button type="button" id="mPres">✔ Presença</button><button type="button" id="mFalta">✖ Falta</button></div>
+        <small style="display:block;margin-top:4px">Depois o senhor escolhe as aulas na lista.</small></div>
+      <button type="button" class="irM" id="mVer">Ver o que vai mudar</button>
+    </div>
+    <div id="mRes" hidden>
+      <div id="mResumo"></div>
+      <div class="btnsM"><button type="button" id="mVoltar">Voltar</button><button type="button" id="mConf">Confirmar</button></div>
+      <small style="display:block;text-align:center;margin-top:4px">Só esse aluno muda; os outros ficam como estão.</small>
+    </div>
+    <div id="mFim" hidden><div class="ck" id="mFimCk">✔</div><b id="mFimTit"></b><div id="mFimTxt"></div>
+      <div class="btnsM"><button type="button" id="mNovo">Mudar outro aluno</button></div></div>
   </div>
   <div id="status"></div>
   <!-- 6.0.0: a planilha de fora não é mais usada; os campos ficam escondidos porque o código ainda os lê -->
@@ -179,10 +241,12 @@
   <script src="calendario.js"></script>
   <script src="horario.js"></script>
   <script src="horario-geral.js"></script>
+  <script src="correspondencia.js"></script>
   <script src="planilha-presenca.js"></script>
   <script src="popup.js"></script>
   <script src="gerador.js"></script>
   <script src="datas.js"></script>
   <script src="faltas.js"></script>
+  <script src="mudar.js"></script>
 </body>
 </html>

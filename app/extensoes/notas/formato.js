@@ -24,6 +24,31 @@
     return abas;
   }
 
+  // 09/12: células com fórmula salva SEM o valor calculado (o SheetJS some com elas e pareceriam vazias).
+  // Devolve { nomeDaAba: ["B8", ...] } para a extensão não apagar no SIAGE uma nota que só não foi recalculada.
+  function formulasSemValor(bytes) {
+    const saida = {};
+    try {
+      const cfb = XLSX.CFB.read(bytes, { type: "array" });
+      for (const [nome, caminho] of Object.entries(caminhoDasAbas(cfb))) {
+        const f = XLSX.CFB.find(cfb, caminho);
+        if (!f) continue;
+        const xml = dec.decode(f.content), refs = [];
+        for (const m of xml.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+          const corpo = m[2] || "";
+          if (!/<f[\s>\/]/.test(corpo)) continue;
+          const v = corpo.match(/<v>([\s\S]*?)<\/v>/);
+          if (v && v[1] !== "") continue;
+          if (/\bt="str"/.test(m[1]) && v) continue; // fórmula que devolve texto vazio de propósito
+          const r = (m[1].match(/\br="([A-Z]+\d+)"/) || [])[1];
+          if (r) refs.push(r);
+        }
+        if (refs.length) saida[nome] = refs;
+      }
+    } catch (e) {}
+    return saida;
+  }
+
   function celulaXml(r, c, v, estilo) {
     const s = estilo ? ` s="${estilo}"` : "";
     if (v === "" || v === null || v === undefined) return `<c r="${ref(r, c)}"${s}/>`;
@@ -288,7 +313,7 @@
   }
   const salvar = (ctx) => XLSX.CFB.write(ctx.cfb, { fileType: "zip", type: "array" });
 
-  raiz.Formato = { editarXlsx, editarAba, clonarAba, deslocar, abrir, lerArq, gravarArq, adicionarAba, renomearAba, removerAba, recalcularAoAbrir, selecionarPrimeiraAba, salvar };
+  raiz.Formato = { formulasSemValor, editarXlsx, editarAba, clonarAba, deslocar, abrir, lerArq, gravarArq, adicionarAba, renomearAba, removerAba, recalcularAoAbrir, selecionarPrimeiraAba, salvar };
 
   if (typeof module !== "undefined") module.exports = raiz.Formato;
 })(typeof window !== "undefined" ? window : globalThis);

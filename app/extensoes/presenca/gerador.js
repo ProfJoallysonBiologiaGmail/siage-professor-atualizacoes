@@ -129,8 +129,9 @@ $("soBaixar").addEventListener("click", async (ev) => {
   if (job && job.status === "rodando") return ($("gSiage").textContent = "Há um registro em andamento; espere terminar ou pare pelo painel.", $("gSiage").className = "erro");
   $("gSiage").className = ""; $("gSiage").textContent = "Lendo as turmas no SIAGE…";
   try {
-    await lerTurmasNoSiage(aba);
-    gerar(true);
+    const r = await aulasAutomaticas(aba);
+    usarLista(r.linhas.slice(1));
+    baixarPlanilha();
   } catch (e) {
     $("gSiage").className = "erro";
     $("gSiage").textContent = "Não consegui ler as turmas: " + e.message;
@@ -138,72 +139,34 @@ $("soBaixar").addEventListener("click", async (ev) => {
 });
 
 // "Registrar presenças automaticamente": lê o SIAGE e monta as aulas, sem baixar.
-// Componentes em dúvida (⚠) ficam de fora, para não lançar aula na turma errada.
+// 02/12 (professor): as aulas são achadas no horário pela turma + disciplina do SIAGE, não pelo nome do
+// professor. Se alguma disciplina ficar em dúvida, pergunta ANTES de registrar e guarda a resposta.
 async function aulasAutomaticas(aba) {
   await lerTurmasNoSiage(aba);
-  if (!g.prof) throw new Error("não achei seu nome no horário da escola");
-  const doProf = aulasDoProfessor();
-  // Em que semestre(s) cada turma·componente aparece no horário (1º até 23/07, 2º depois)
-  const fim1 = CALENDARIO.fimDoPrimeiroSemestre;
-  const semestresDa = (a) => a.ate && a.ate <= fim1 ? [1] : a.de && a.de > fim1 ? [2] : [1, 2];
-  const chavesMap = new Map();
-  for (const a of doProf) {
-    const k = a.turma + "|" + a.componente;
-    if (!chavesMap.has(k)) chavesMap.set(k, { turma: a.turma, componente: a.componente, semestres: [] });
-    const c = chavesMap.get(k);
-    semestresDa(a).forEach((n) => { if (!c.semestres.includes(n)) c.semestres.push(n); });
+  let salvos = await Correspondencias.ler();
+  let m = Horario.montarPelasDisciplinas(g.dias, CALENDARIO, g.siage, salvos);
+  if (m.perguntas.length) {
+    mostrarAviso(`Preciso que você confira ${m.perguntas.length === 1 ? "1 disciplina" : m.perguntas.length + " disciplinas"} antes de registrar.`);
+    const respostas = await Correspondencias.perguntar(m.perguntas);
+    if (!respostas) throw new Error("nada foi registrado. Responda qual é a disciplina no horário para eu poder registrar");
+    salvos = { ...salvos, ...respostas };
+    m = Horario.montarPelasDisciplinas(g.dias, CALENDARIO, g.siage, salvos);
+    if (m.perguntas.length) throw new Error("ainda há disciplinas sem resposta; nada foi registrado");
   }
-  const chaves = [...chavesMap.values()].sort((a, b) => a.turma.localeCompare(b.turma) || a.componente.localeCompare(b.componente));
-  const casados = Horario.casarComponentes(chaves, g.siage.turmas);
-  // Vale o SIAGE: componente que no horário está em outra turma é registrado na turma do SIAGE
-  const mapa = {}, avisos = [], trocas = [];
-  for (const c of casados) {
-    const certo = c.como === "igual" || c.como === "parecido" || c.como === "outra-turma";
-    mapa[c.chave] = certo ? c.alvo : -1;
-    if (c.como === "outra-turma") {
-      const sems = chavesMap.get(c.chave).semestres, alvo = g.siage.turmas[c.alvo].turma;
-      trocas.push(`${c.componente}${sems.length === 1 ? ` (${sems[0]}º semestre)` : ""}: o horário diz ${c.turma}, mas no seu SIAGE é a ${alvo}. Registrada na ${alvo}, como no SIAGE`);
-    }
-  }
-  // Vale o SIAGE (6.0.4): Práticas Integradoras que está no SIAGE, mas sem aula no horário num semestre,
-  // segue o padrão da escola: quarta-feira, PI I na 4ª e 5ª aula, PI II na 8ª e 9ª aula
-  const PADRAO = [{ re: /praticas integradoras ii\b/, tempos: [8, 9], nome: "8ª e 9ª" }, { re: /praticas integradoras i\b/, tempos: [4, 5], nome: "4ª e 5ª" }];
-  const QUARTA = 3, inicio2 = (CALENDARIO.bimestres.find((b) => b.ini > fim1) || {}).ini;
-  g.siage.turmas.forEach((s, i) => {
-    const p = PADRAO.find((x) => x.re.test(Horario.norm(s.componente)));
-    if (!p) return;
-    const cobertos = new Set(casados.filter((c) => mapa[c.chave] === i).flatMap((c) => chavesMap.get(c.chave).semestres));
-    const faltam = [1, 2].filter((n) => !cobertos.has(n));
-    if (!faltam.length) return;
-    const chave = s.turma + "|" + s.componente;
-    mapa[chave] = i;
-    for (const n of faltam) for (const tempo of p.tempos)
-      doProf.push({ semana: QUARTA, tempo, turma: s.turma, componente: s.componente, de: n === 2 ? inicio2 : undefined, ate: n === 1 ? fim1 : undefined });
-    // O horário pode ter essa mesma Práticas Integradoras em outra turma nesse semestre: vale a turma do SIAGE
-    const doHorario = casados.filter((c) => mapa[c.chave] === -1 && Horario.norm(c.componente) === Horario.norm(s.componente)
-      && chavesMap.get(c.chave).semestres.some((n) => faltam.includes(n)));
-    doHorario.forEach((c) => { c.explicado = true; });
-    const quais = doHorario.map((c) => c.turma).join(" e ");
-    trocas.push(quais
-      ? `${s.componente} (${faltam.join("º e ")}º semestre): o horário diz ${quais}, mas no seu SIAGE é a ${s.turma}. Registrada na ${s.turma}, como no SIAGE (quarta, ${p.nome} aula)`
-      : `${s.turma} · ${s.componente}: sem aula no horário no ${faltam.join("º e ")}º semestre; registrada pelo padrão (quarta, ${p.nome} aula)`);
-  });
+  const { doProf, mapa, casados, trocas, fim1, inicio2 } = m;
   // Aplicativo (05/11, professor): disciplina do SIAGE sem aula no horário → o professor escolhe os dias e tempos dela
   if (typeof window.__horariosNoApp === "function") await window.__horariosNoApp({ turmas: g.siage.turmas, mapa, casados, doProf, fim1, inicio2, linhas: trocas });
-  // Turma·componente do horário que não existe no seu SIAGE
-  casados.forEach((c) => { if (mapa[c.chave] === -1 && !c.explicado) avisos.push(`${c.turma} · ${c.componente}: está no horário, mas não no seu SIAGE; não registrei, confira`); });
-  // a turma do SIAGE já citada no aviso "está em outra turma" não ganha um segundo aviso
-  const usados = new Set([...Object.values(mapa), ...casados.filter((c) => c.alvo != null).map((c) => c.alvo)]);
-  g.siage.turmas.forEach((s, i) => { if (!usados.has(i)) avisos.push(`${s.turma} · ${s.componente}: sem aula no horário da escola; não registrei`); });
+  const avisos = Horario.semAula(g.siage.turmas, mapa).map((s) => `${s.turma} · ${s.componente}: sem aula no horário da escola; não registrei`);
   const aulas = Horario.gerarAulas(CALENDARIO, doProf, mapa, g.siage.turmas);
   const linhas = aulas.map((a) => [dataBR(a.data), a.tempos.join(","), a.turma, a.componente, DIA_PLANILHA[new Date(a.data + "T12:00:00").getDay()]]);
   const nTurmas = new Set(g.siage.turmas.map((t) => t.turma)).size;
   return {
     linhas: [CABECALHO, ...linhas],
-    resumo: [`Turmas lidas no SIAGE: ${nTurmas} turma(s), ${g.siage.turmas.length} componente(s)`, "Aulas montadas pelo horário e pelo calendário", ...trocas],
+    resumo: [`Turmas lidas no SIAGE: ${nTurmas} turma(s), ${g.siage.turmas.length} componente(s)`, "Aulas achadas no horário pela turma e pela disciplina", ...trocas],
     avisos,
   };
 }
+const mostrarAviso = (t) => { if (typeof mostrar === "function") mostrar(t); };
 
 // ---------- 2. PDFs do horário ----------
 $("gPdfs").addEventListener("change", async () => {

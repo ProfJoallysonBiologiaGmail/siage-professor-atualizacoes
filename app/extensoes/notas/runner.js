@@ -78,7 +78,7 @@
     const pct = total ? Math.round(((nFim + nErro) / total) * 100) : 0;
     const linhas = job.grupos.map((g, i) => {
       const e = ESTILO[sits[i]];
-      const notas = g.alunos.reduce((n, a) => n + Object.keys(a.notas || {}).length, 0);
+      const notas = g.alunos.reduce((n, a) => n + Object.values(a.notas || {}).filter((v) => v !== null).length, 0);
       // Contagem do cartão: notas lançadas (lançar) ou alunos lidos (comparar/montar)
       const conta = lendo
         ? (g.siage ? `<b style="color:#15803d">${g.siage.length}</b> aluno(s) lidos` : g.novo ? "" : `${(g.todos || g.alunos).length} aluno(s) na planilha`)
@@ -354,8 +354,10 @@
   }
   // Devolve o mesmo formato de lancarTurma, ou { pagina, msg } quando a turma deve ir pela página
   async function lancarPeloJson(job, grupo) {
+    // 09/12 (professor): voltar a preencher pela tela, nota a nota, em todas as turmas (sem envio pelo JSON)
+    return { pagina: true };
     if (job.parcial || job.teste) return { pagina: true };
-    if (grupo.alunos.some((a) => a.notas && "notaGlobal" in a.notas)) return { pagina: true, msg: "recuperação global" };
+    if (grupo.alunos.some((a) => a.notas && a.notas.notaGlobal !== undefined && a.notas.notaGlobal !== null)) return { pagina: true, msg: "recuperação global" };
     const ids = await idsNotas(grupo);
     if (!ids) return { pagina: true, msg: "turma não achada no JSON" };
     const av = await getApi(`registroavaliacao?ProfissionalMatriculaId=${apiId.matricula}&FormacaoTurmaId=${ids.tId}&componenteCurricularId=${ids.cId}`);
@@ -399,12 +401,20 @@
       detalhes: parecidos.map((a) => ({ aluno: a.nome, problema: `nome parecido com "${a.parecido}" no SIAGE, mas não o bastante para lançar` })) };
     // Notas de cada aluno: as que já estão no SIAGE + as da planilha
     const final = new Map(alunos.map((a) => [a.id, Object.fromEntries(CAMPOS.map((c) => [c, a.notas ? umaCasa(a.notas[c]) : null]))]));
-    const comNota = new Set();
-    let digitadas = 0;
+    const comNota = new Set(), mexidos = new Set();
+    let digitadas = 0, apagadas = 0;
     for (const al of grupo.alunos) {
       const s = porNome.get(norm(al.nome));
       if (!s) continue;
-      for (const [fc, nota] of Object.entries(al.notas || {})) { final.get(s.id)[campoJson(fc)] = umaCasa(nota); digitadas++; comNota.add(s.id); }
+      for (const [fc, nota] of Object.entries(al.notas || {})) {
+        const f = final.get(s.id), c = campoJson(fc);
+        if (nota === null) {
+          // 09/12: em branco na planilha = em branco no SIAGE
+          if (f[c] !== null) { f[c] = null; apagadas++; mexidos.add(s.id); }
+          continue;
+        }
+        f[c] = umaCasa(nota); digitadas++; comNota.add(s.id); mexidos.add(s.id);
+      }
     }
     const notas = alunos.map((a) => {
       const n = final.get(a.id);
@@ -424,12 +434,12 @@
     const errados = [];
     for (const it of volta) {
       const id = idAlunoDoItem(it), n = comNotas(it), f = final.get(id);
-      if (!n || !f || !comNota.has(id)) continue;
-      if (CAMPOS.some((c) => f[c] !== null && Number(n[c]) !== Number(f[c]))) errados.push(alunos.find((a) => a.id === id).nome);
+      if (!n || !f || !mexidos.has(id)) continue;
+      if (CAMPOS.some((c) => (f[c] !== null ? Number(n[c]) !== Number(f[c]) : umaCasa(n[c]) !== null))) errados.push(alunos.find((a) => a.id === id).nome);
     }
     if (errados.length) return { erro: `o SIAGE respondeu ok, mas as notas não ficaram iguais para: ${errados.join(", ")}`, detalhes: errados.map((n) => ({ aluno: n, problema: "nota não conferiu depois do envio" })) };
     const semNota = alunos.filter((a) => !comNota.has(a.id)).map((a) => a.nome);
-    return { ok: true, json: true, digitadas, pulados, corrigidos, semNota };
+    return { ok: true, json: true, digitadas, apagadas, pulados, corrigidos, semNota };
   }
 
   // Turmas já lançadas em vezes anteriores (por ano + bimestre + turma + componente): não precisam ser abertas de novo.
@@ -488,12 +498,22 @@
       .map((a) => `${a.nome} → ${a.parecido}`);
     const faltando = [], falhas = [], falhasDet = [];
     const comNota = new Set(); // linhas do SIAGE que receberam pelo menos uma nota
-    let digitadas = 0;
+    let digitadas = 0, apagadas = 0;
     for (const aluno of grupo.alunos) {
       const tr = porNome.get(norm(aluno.nome));
       if (!tr) { faltando.push(aluno.nome); continue; }
       for (const [fc, nota] of Object.entries(aluno.notas)) {
         const input = tr.querySelector(`input[formcontrolname=${fc}]`);
+        if (nota === null) {
+          // 09/12 (professor): em branco na planilha = em branco no SIAGE; apaga a nota que estiver na caixinha
+          if (!input || String(input.value || "").trim() === "") continue;
+          if (input.disabled || input.readOnly) { falhas.push(`${aluno.nome}: campo bloqueado (não deu para apagar)`); falhasDet.push({ aluno: aluno.nome, problema: "campo de nota bloqueado no SIAGE: não deu para apagar" }); continue; }
+          setarValor(input, "");
+          await esperar(120);
+          if (String(input.value || "").trim() === "") apagadas++;
+          else { falhas.push(`${aluno.nome}: o SIAGE não deixou apagar a nota ${input.value}`); falhasDet.push({ aluno: aluno.nome, problema: `o SIAGE não deixou apagar a nota ${input.value}` }); }
+          continue;
+        }
         if (!input || input.disabled || input.readOnly) { falhas.push(`${aluno.nome}: campo bloqueado`); falhasDet.push({ aluno: aluno.nome, problema: "campo de nota bloqueado no SIAGE" }); continue; }
         if (await digitarNota(input, nota)) { digitadas++; comNota.add(tr); }
         else {
@@ -503,7 +523,7 @@
       }
     }
     const semNota = linhas.filter((tr) => !comNota.has(tr)).map((tr) => (tr.querySelector("td").innerText || tr.querySelector("td").textContent).trim());
-    return { faltando, falhas, falhasDet, digitadas, corrigidos, semNota, totalSiage: linhas.length };
+    return { faltando, falhas, falhasDet, digitadas, apagadas, corrigidos, semNota, totalSiage: linhas.length };
   }
 
   // ---------- Depois de clicar em Lançar/Salvar ----------
@@ -663,7 +683,7 @@
       if (parecidos.length) problemas.push(`nome(s) parecido(s), mas não o bastante para lançar sozinho: ${parecidos.map((a) => `${a.nome} (no SIAGE: ${a.parecido}?)`).join(", ")}`);
     }
     if (r.falhas.length) problemas.push(r.falhas.join("; "));
-    if (job.teste) return { teste: true, digitadas: r.digitadas, problemas: [...problemas,
+    if (job.teste) return { teste: true, digitadas: r.digitadas, apagadas: r.apagadas, problemas: [...problemas,
       ...(pulados.length ? [`fora do SIAGE (seria pulado): ${pulados.join(", ")}`] : []),
       ...(r.corrigidos.length ? [`nome quase igual, lançaria no do SIAGE: ${r.corrigidos.join("; ")}`] : [])] };
     if (problemas.length) return { erro: problemas.join(" · ") + ". Nada foi salvo nesta turma.", detalhes: [
@@ -688,7 +708,7 @@
     usar.click();
     await esperar(800);
     const c = await confirmarEnvio(await lerSenha(), job.parcial || parcialAuto);
-    if (c.ok) return { ok: true, parcialAuto, editado: editando, digitadas: r.digitadas, pulados, corrigidos: r.corrigidos, semNota: r.semNota };
+    if (c.ok) return { ok: true, parcialAuto, editado: editando, digitadas: r.digitadas, apagadas: r.apagadas, pulados, corrigidos: r.corrigidos, semNota: r.semNota };
     return { erro: c.msg, travou: c.travou, parar: c.parar };
   }
 
@@ -840,7 +860,7 @@
         const g = job.grupos[gi];
         if (r.teste) {
           g.estado = r.problemas.length ? "erro" : "ok";
-          g.msg = `Teste: ${r.digitadas} nota(s) digitada(s), nada salvo.` + (r.problemas.length ? " " + r.problemas.join(" · ") : "");
+          g.msg = `Teste: ${r.digitadas} nota(s) digitada(s)${r.apagadas ? `, ${r.apagadas} apagada(s)` : ""}, nada salvo.` + (r.problemas.length ? " " + r.problemas.join(" · ") : "");
           job.status = "parado";
           await gravarJob(job);
           desenharPainel(job, "Modo teste: confira as notas na tela e clique em Cancelar.");
@@ -869,7 +889,7 @@
           g.estado = "ok";
           g.parcialAuto = !!r.parcialAuto;
           g.rel = { digitadas: r.digitadas, semNota: r.semNota || [], erros: (r.pulados || []).map((n) => ({ aluno: n, problema: "não está na turma no SIAGE: nota não lançada" })) };
-          g.msg = `${r.digitadas} nota(s) ${r.json ? "lançadas pelo JSON" : r.parcialAuto ? "só salvas parcialmente, NÃO lançadas: o SIAGE só libera o lançamento depois dos bimestres anteriores" : r.editado ? "corrigidas (turma já lançada, pelo modo editar)" : job.parcial ? "salvas parcialmente" : "lançadas"}` + (r.pulados && r.pulados.length ? `. Não estão no SIAGE e ficaram de fora: ${r.pulados.join(", ")}` : "") +
+          g.msg = `${r.digitadas} nota(s) ${r.json ? "lançadas pelo JSON" : r.parcialAuto ? "só salvas parcialmente, NÃO lançadas: o SIAGE só libera o lançamento depois dos bimestres anteriores" : r.editado ? "corrigidas (turma já lançada, pelo modo editar)" : job.parcial ? "salvas parcialmente" : "lançadas"}` + (r.apagadas ? `. ${r.apagadas} nota(s) apagada(s) (em branco na planilha)` : "") + (r.pulados && r.pulados.length ? `. Não estão no SIAGE e ficaram de fora: ${r.pulados.join(", ")}` : "") +
             (r.corrigidos && r.corrigidos.length ? `. Lançadas pelo nome do SIAGE: ${r.corrigidos.join("; ")}` : "");
           job.travamentos = 0;
           if (!job.parcial && !r.parcialAuto) await lembrar(g); // salvar parcialmente não conta como lançada
