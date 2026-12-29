@@ -204,7 +204,7 @@
     ws.set(1, 26, `${op.sel}º BIMESTRE  ▼`); ws.set(2, 26, op.sel);
     ws.merge(4, 3, 4, 17);
     for (let c = 3; c <= 17; c++) ws.set(4, c, c === 3 ? "▲   Clique em  HABILITAR CONTEÚDO  na faixa amarela lá em cima para os botões funcionarem" : undefined,
-      E.s({ bg: VERM, f: { b: 1, sz: 12, cor: "FFFFFF" }, al: { h: "center", v: "center" } }));
+      E.s({ bg: "1D4ED8" /* azul: destaca do laranja da tela (professor, 29/12) */, f: { b: 1, sz: 12, cor: "FFFFFF" }, al: { h: "center", v: "center" } }));
     ws.merge(8, 3, 8, 17); ws.set(8, 3, "Para mudar o bimestre, clique nos botões", E.s({ bg: CREME, f: { i: 1, sz: 9, cor: MUDO }, al: { h: "center", v: "center" } }));
     const cols = [3, 8, 13];
     ordem.forEach((t, i) => {
