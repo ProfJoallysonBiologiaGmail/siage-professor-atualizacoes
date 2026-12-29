@@ -13,9 +13,10 @@
   .num { width: 20px; height: 20px; border-radius: 50%; background: var(--cor); color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
   .linha { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .rotulo { font-size: 13px; color: #4b5563; font-weight: 600; }
-  #bimMontar { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--trilho); border-radius: 9px; padding: 3px; gap: 3px; }
-  #bimMontar span { padding: 6px 0; text-align: center; font-weight: 700; font-size: 13px; color: #4b5563; border-radius: 7px; cursor: pointer; user-select: none; }
-  #bimMontar span.on { background: #fff; color: var(--cor); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  #bimLancar { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--trilho); border-radius: 9px; padding: 3px; gap: 3px; }
+  #bimLancar span { padding: 6px 0; text-align: center; font-weight: 700; font-size: 13px; color: #4b5563; border-radius: 7px; cursor: pointer; user-select: none; }
+  #bimLancar span.on { background: var(--cor); color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  #bimLancar span.on::before { content: "✓ "; }
   #montar { width: 100%; padding: 10px; border: 1.5px solid var(--cor); background: #fff; color: var(--cor); border-radius: 9px; font-weight: 700; font-size: 14px; cursor: pointer; }
   #montar:hover { background: var(--claro); }
   #soltar { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px; border: 2px dashed var(--tracejado); border-radius: 10px; background: var(--claro); cursor: pointer; }
@@ -24,7 +25,11 @@
   #soltar b { color: var(--cor); font-size: 14px; } #soltar span { color: #6b7280; font-size: 12px; }
   #nomeArquivo { display: inline-block; margin: 6px 0; font-size: 12px; color: #6b7280; }
   input[type=password] { width: 100%; box-sizing: border-box; padding: 8px; margin-top: 4px; border: 1px solid var(--borda); border-radius: 8px; }
-  #previa { font-size: 12px; color: #374151; margin: 0 0 8px; max-height: 150px; overflow: auto; white-space: pre-line; }
+  #previa { font-size: 12px; color: #374151; margin: 6px 0 0; max-height: 150px; overflow: auto; white-space: pre-line; }
+  #resumo { font-size: 13px; margin: 4px 0 8px; }
+  #resumo .aviso { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: #FFF7ED; border: 1px solid #FDBA74; color: #9A3412; font-size: 12px; }
+  #detalhes { margin: 0 0 10px; font-size: 12px; } #detalhes summary { cursor: pointer; color: #6b7280; }
+  #linhaBim[hidden] { display: none; }
   .erro { color: #b91c1c; } .ok { color: #15803d; }
   label.opt { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 2px 0 8px; cursor: pointer; }
   label.opt input { accent-color: var(--cor); width: 16px; height: 16px; margin: 0; }
@@ -43,7 +48,7 @@
 </style>
 </head>
 <body>
-  <h1>SIAGE · Lançar notas</h1>
+  <h1>SIAGE · Notas</h1>
 
   <div id="trabalho">
     <div class="trab">
@@ -56,19 +61,20 @@
   </div>
 
   <section class="card">
-    <div class="passo"><span class="num">1</span> Montar planilha em branco pelo SIAGE</div>
-    <div class="linha"><span class="rotulo">Bimestre</span>
-      <div id="bimMontar" data-valor=""><span data-b="1">1º</span><span data-b="2">2º</span><span data-b="3">3º</span><span data-b="4">4º</span></div>
-    </div>
-    <button id="montar">Montar planilha</button>
+    <div class="passo"><span class="num">1</span> Minha planilha</div>
+    <button id="montar">Baixar planilha pelo SIAGE</button>
   </section>
 
   <section class="card">
-    <div class="passo"><span class="num">2</span> Anexar a planilha preenchida e lançar</div>
-    <label id="soltar" for="arquivo"><b>Escolher planilha(s)</b><span>ou arraste os arquivos para cá (pode ser mais de uma)</span></label>
-    <div><span id="nomeArquivo">nenhuma escolhida</span> <button id="tirarPlanilha" class="sec" title="Tirar a planilha escolhida" style="display:none">×</button></div>
-    <input type="file" id="arquivo" accept=".xlsx,.xls,.csv" multiple style="display:none">
-    <div id="previa"></div>
+    <div class="passo"><span class="num">2</span> Lançar notas</div>
+    <label id="soltar" for="arquivo"><b>Escolher planilha</b><span>ou arraste para cá</span></label>
+    <div id="arqLinha"><span id="nomeArquivo">nenhuma escolhida</span> <button id="tirarPlanilha" class="sec" title="Tirar a planilha escolhida" style="display:none">×</button></div>
+    <input type="file" id="arquivo" accept=".xlsx,.xlsm,.xls,.csv" multiple style="display:none">
+    <div class="linha" id="linhaBim" hidden><span class="rotulo">Lançar</span>
+      <div id="bimLancar" data-valor=""><span data-b="1">1º</span><span data-b="2">2º</span><span data-b="3">3º</span><span data-b="4">4º</span></div>
+    </div>
+    <div id="resumo"></div>
+    <details id="detalhes" hidden><summary>Ver turmas</summary><div id="previa"></div></details>
     <label class="opt"><input type="checkbox" id="parcial"> <span>Só salvar parcialmente</span></label>
     <label class="opt"><input type="checkbox" id="editarLancadas"> <span>Corrigir notas já lançadas</span></label>
     <div class="bloco">Senha do SIAGE <small>(só se o SIAGE pedir ao lançar)</small>
@@ -82,6 +88,7 @@
   <script src="planilha.js"></script>
   <script src="formato.js"></script>
   <script src="montar.js"></script>
+  <script src="unica.js"></script>
   <script src="relatorio.js"></script>
   <script src="popup.js"></script>
 </body>

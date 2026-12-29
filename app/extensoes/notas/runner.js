@@ -297,7 +297,13 @@
     const dado = av && av.data && av.data.dado;
     if (!Array.isArray(dado)) return null;
     const doBim = dado.find((x) => /somativa/.test(norm(x.tipo)) && parseInt(String(x.periodo || ""), 10) === Number(grupo.bimestre));
-    if (job.modo === "montar" && (!doBim || /nao se aplica|sem avaliac|inexistent|nao possui/.test(norm(doBim.situacao)))) return { semAvaliacao: true };
+    let bimestres = null;
+    if (job.unica) {
+      // Planilha única: todos os bimestres que têm avaliação somativa (semestral: só 1º-2º ou 3º-4º)
+      bimestres = [...new Set(dado.filter((x) => /somativa/.test(norm(x.tipo)) && !/nao se aplica|sem avaliac|inexistent|nao possui/.test(norm(x.situacao)))
+        .map((x) => parseInt(String(x.periodo || ""), 10)).filter((n) => n >= 1 && n <= 4))].sort();
+      if (!bimestres.length) return { semAvaliacao: true };
+    } else if (job.modo === "montar" && (!doBim || /nao se aplica|sem avaliac|inexistent|nao possui/.test(norm(doBim.situacao)))) return { semAvaliacao: true };
     const b = await getApi(`formacao-turma-aluno/professor/turmas/${grupo.tId}/alunos?componenteCurricularId=${grupo.cId}&profissionalMatriculaId=${apiId.matricula}`);
     const itens = listaFunda(b); // 21/10: a lista não vem em data/items
     if (!chavesAlunos && itens[0]) chavesAlunos = Object.keys(itens[0]).slice(0, 40); // fica no trabalho, para conferir o formato (sem nomes)
@@ -309,7 +315,7 @@
     };
     const nomes = itens.map(nomeAluno).map((t) => String(t).replace(/\s+/g, " ").trim()).filter(Boolean);
     if (!nomes.length) return null;
-    return { comparacao: window.Planilha.compararAlunos(nomes, grupo.todos || grupo.alunos.map((a) => a.nome)), totalSiage: nomes.length, siage: nomes };
+    return { bimestres, comparacao: window.Planilha.compararAlunos(nomes, grupo.todos || grupo.alunos.map((a) => a.nome)), totalSiage: nomes.length, siage: nomes };
   }
 
   // ---------- Lançar notas pelo JSON (só dentro do aplicativo) ----------
@@ -623,9 +629,16 @@
     if (!jaNaEdicao) {
     // 1) Lápis "registrar" do bimestre
     await aguardar(() => linhaDoBimestre(grupo.bimestre), 10000);
-    const linha = linhaDoBimestre(grupo.bimestre);
+    let linha = linhaDoBimestre(grupo.bimestre);
     // Montar planilha: componente sem avaliação neste bimestre (ex.: semestral já encerrado) não entra na planilha
-    const semAvaliacao = !linha || /nao se aplica|sem avaliac|inexistent|nao possui/.test(linha.situacao);
+    let semAvaliacao = !linha || /nao se aplica|sem avaliac|inexistent|nao possui/.test(linha.situacao);
+    if (job.unica) {
+      // Planilha única: guarda todos os bimestres com avaliação; a lista de alunos sai de qualquer um deles
+      const bims = [1, 2, 3, 4].filter((b) => { const l = linhaDoBimestre(b); return l && !/nao se aplica|sem avaliac|inexistent|nao possui/.test(l.situacao); });
+      if (!bims.length) return { semAvaliacao: true };
+      grupo.bimestres = bims;
+      if (semAvaliacao) { linha = linhaDoBimestre(bims[0]); semAvaliacao = false; }
+    }
     if (job.modo === "montar" && semAvaliacao) return { semAvaliacao: true };
     if (!linha) return { erro: `não achei o ${grupo.bimestre}º Bimestre na lista de avaliações` };
     // 02/12: bimestre já salvo antes aparece com o lápis "editar" (#btn-editar) no lugar do "registrar"
@@ -807,7 +820,7 @@
           if (rj && rj.semAvaliacao) { gj.estado = "fora"; gj.msg = `sem avaliação do ${gj.bimestre}º Bimestre no SIAGE: fica fora da planilha`; await gravarJob(job); continue; }
           if (rj && rj.comparacao) {
             const c = rj.comparacao;
-            gj.estado = "ok"; gj.comparacao = c; gj.siage = rj.siage;
+            gj.estado = "ok"; gj.comparacao = c; gj.siage = rj.siage; if (rj.bimestres) gj.bimestres = rj.bimestres;
             gj.msg = gj.novo ? `${rj.siage.length} aluno(s) lidos do SIAGE (aba nova)` : !c.soSiage.length && !c.soPlanilha.length ? `Tudo igual: ${c.iguais} aluno(s)` : `${c.iguais} iguais`;
             await gravarJob(job); continue;
           }
@@ -877,6 +890,7 @@
           g.estado = "ok";
           g.comparacao = c;
           g.siage = r.siage;
+          if (grupo.bimestres) g.bimestres = grupo.bimestres;
           g.msg = g.novo ? `${r.siage.length} aluno(s) lidos do SIAGE (aba nova)` : !c.soSiage.length && !c.soPlanilha.length ? `Tudo igual: ${c.iguais} aluno(s)` : `${c.iguais} iguais`;
           await gravarJob(job);
           continue;

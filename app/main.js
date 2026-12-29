@@ -496,10 +496,16 @@ function prepararDownloads(ses) {
     if (TESTE) item.setSavePath(path.join(app.getPath("downloads"), nome)); // testes: sem janela
     else item.setSaveDialogOptions({
       title: "Salvar arquivo", defaultPath: path.join(app.getPath("downloads"), nome), buttonLabel: "Salvar",
-      filters: ext ? [{ name: ext === "xlsx" ? "Planilha do Excel" : ext.toUpperCase(), extensions: [ext] }, { name: "Todos os arquivos", extensions: ["*"] }] : [],
+      filters: ext ? [{ name: ext === "xlsx" || ext === "xlsm" ? "Planilha do Excel" : ext.toUpperCase(), extensions: [ext] }, { name: "Todos os arquivos", extensions: ["*"] }] : [],
     });
     item.once("done", (_ev, estado) => {
       const destino = item.getSavePath();
+      // 29/12 (professor): a planilha foi feita pelo próprio aplicativo. Sem a marca "veio da internet" do Windows,
+      // o Excel não bloqueia as macros dos botões; o professor só clica em "Habilitar Conteúdo".
+      if (estado === "completed" && process.platform === "win32" && /\.(xlsm|xlsx)$/i.test(destino || "")) {
+        const tirarMarca = () => fs.unlink(destino + ":Zone.Identifier", () => {});
+        tirarMarca(); setTimeout(tirarMarca, 1500); setTimeout(tirarMarca, 5000);
+      }
       if (janela && estado !== "cancelled") janela.webContents.send("baixado", { estado, caminho: destino, nome: path.basename(destino || nome) });
     });
   });
